@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stüdyo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f4f1ea">
+<title>cihan.log stüdyo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-caret"></span><span id="brandName">cihan.log</span> <em>stüdyo</em></div>
+  <label class="day-pill">Gün <input id="day" type="number" min="1" inputmode="numeric"></label>
+</header>
+
+<main class="layout">
+  <section class="stage">
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="cv" width="1080" height="1920"></canvas>
+      <div class="video-hint" id="videoHint">Üst video seçilmedi</div>
+    </div>
+    <div class="transport">
+      <button id="playBtn" class="round" aria-label="Önizle">▶</button>
+      <input id="scrub" type="range" min="0" max="45" step="0.01" value="0" aria-label="Zaman">
+      <span id="timeLbl" class="time">0,0 / 45 sn</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <details class="card" open>
+      <summary><b>1</b> Üst video</summary>
+      <label class="file-btn">Videoyu seç<input id="videoFile" type="file" accept="video/*"></label>
+      <p id="videoInfo" class="hint">Telefonla çektiğiniz dikey video. Kadrajı kaydırmak için önizlemenin üst kısmını sürükleyin.</p>
+      <div class="row"><span>Başlangıç</span><input id="vStart" type="range" min="0" max="0" step="0.1" value="0"><output id="vStartOut">0,0 sn</output></div>
+      <div class="row"><span>Yakınlaştır</span><input id="vZoom" type="range" min="1" max="3" step="0.01" value="1"></div>
+      <div class="row"><span>Video sesi</span><input id="vVol" type="range" min="0" max="1" step="0.01"></div>
+      <p id="videoWarn" class="warn" hidden></p>
+    </details>
+
+    <details class="card" open>
+      <summary><b>2</b> Yazı</summary>
+      <div class="seg" id="modeSeg">
+        <button data-mode="paste">Yapıştır</button>
+        <button data-mode="record">Kayıt</button>
+      </div>
+
+      <div id="pastePane">
+        <textarea id="pasteText" rows="8" placeholder="Metni buraya yazın ya da yapıştırın…"></textarea>
+        <div class="row"><span>Yazım hatası</span><input id="typos" type="range" min="0" max="5" step="1"><output id="typosOut">2</output></div>
+        <div class="btns">
+          <button id="reshuffle" class="ghost">Ritmi değiştir</button>
+          <button id="sample" class="ghost">Örnek metin</button>
+        </div>
+      </div>
+
+      <div id="recordPane" hidden>
+        <p class="hint">Metni uygulamanın içindeki sayfaya kendiniz yazın. Her tuşu, duraksamaları ve sildiğiniz yerleri kaydeder; video bu yazışı hızlandırarak oynatır. Kayıt ilk tuşa bastığınızda başlar.</p>
+        <button id="recStart" class="primary">Yazmaya başla</button>
+        <div id="recSummary" class="summary" hidden></div>
+      </div>
+
+      <label class="field"><span>Sarı cümle <em>isteğe bağlı</em></span>
+        <input id="hlText" placeholder="Metinden bir cümle yapıştırın" autocomplete="off"></label>
+      <p id="hlWarn" class="warn" hidden>Bu cümle metinde bulunamadı.</p>
+    </details>
+
+    <details class="card">
+      <summary><b>3</b> Görünüm ve ses</summary>
+      <label class="field"><span>Hesap adı</span><input id="account" autocomplete="off"></label>
+      <label class="field"><span>Belge adı</span><input id="docTitle" autocomplete="off"></label>
+      <label class="field"><span>Diğer sekmeler <em>her satıra bir tane</em></span>
+        <textarea id="otherTabs" rows="2"></textarea></label>
+      <div class="row"><span>Sekme rengi</span><input id="tabColor" type="color"></div>
+      <div class="row"><span>Yazı tipi</span>
+        <select id="font"><option value="Tinos">Times</option><option value="Arimo">Arial</option><option value="Cousine">Daktilo</option></select></div>
+      <div class="row"><span>Yazı boyu</span>
+        <select id="fontSize"><option value="s">Küçük</option><option value="m">Orta</option><option value="l">Büyük</option></select></div>
+      <div class="row"><span>Klavye sesi</span>
+        <select id="sound">
+          <option value="off">Kapalı</option>
+          <option value="topre">Derin (Topre)</option>
+          <option value="brown">Dengeli (MX Brown)</option>
+          <option value="blue">Tıkırtılı (MX Blue)</option>
+        </select>
+        <button id="soundTest" class="ghost small">Dinle</button></div>
+      <div class="row"><span>Klavye ses düzeyi</span><input id="keyVol" type="range" min="0" max="1.5" step="0.01"></div>
+    </details>
+
+    <details class="card">
+      <summary><b>4</b> Süre</summary>
+      <div class="row"><span>Video süresi</span><span class="num"><input id="total" type="number" min="10" max="180" step="1" inputmode="numeric"> sn</span></div>
+      <div class="row"><span>Yazı bittikten sonra</span><span class="num"><input id="tail" type="number" min="1" max="15" step="0.5" inputmode="decimal"> sn</span></div>
+      <p id="speedInfo" class="hint"></p>
+    </details>
+
+    <div class="export">
+      <button id="exportBtn" class="primary big">Videoyu oluştur</button>
+      <label class="check"><input id="autoDay" type="checkbox"> Video oluşunca gün sayısını bir artır</label>
+      <div id="progress" hidden>
+        <div class="bar"><i id="progBar"></i></div>
+        <div class="prog-row"><span id="progLbl">Hazırlanıyor…</span><button id="cancelBtn" class="ghost small">Durdur</button></div>
+        <p class="hint">Video gerçek zamanlı kaydediliyor. Bitene kadar ekranı kilitlemeyin ve uygulamadan çıkmayın.</p>
+      </div>
+      <div id="result" hidden>
+        <video id="resultVideo" controls playsinline></video>
+        <div class="btns">
+          <button id="shareBtn" class="primary">Fotoğraflara kaydet / Paylaş</button>
+          <a id="dlLink" class="btn">İndir</a>
+        </div>
+        <p id="fmtNote" class="warn" hidden></p>
+      </div>
+    </div>
+    <p class="foot">Videolar ve metinler hiçbir yere yüklenmez; her şey bu cihazda üretilir.</p>
+  </section>
+</main>
+
+<div id="recOverlay" class="overlay" hidden>
+  <div class="rec-bar">
+    <span class="rec-dot"></span><span id="recTime">Yazmaya başlayınca kayıt başlar</span>
+    <span class="spacer"></span>
+    <button id="recCancel" class="ghost small">Vazgeç</button>
+    <button id="recDone" class="primary small">Bitir</button>
+  </div>
+  <div class="rec-page">
+    <textarea id="recArea" spellcheck="false" autocorrect="off" autocapitalize="sentences" autocomplete="off" placeholder="Yazmaya başlayın…"></textarea>
+  </div>
+</div>
+
+<video id="srcVideo" class="offscreen" playsinline webkit-playsinline preload="auto"></video>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
