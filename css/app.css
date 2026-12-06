@@ -130,3 +130,5 @@ html, body { overflow-x: hidden; }
 .error { font-size: 13px; color: #8f1d1d; background: #fbe9e6; border-radius: 10px; padding: 10px 12px; margin: 4px 0; line-height: 1.45; white-space: pre-wrap; }
 .edits-guide ol { margin: 6px 0 2px; padding-left: 20px; }
 .edits-guide li { margin: 3px 0; }
+.row .checks { display: flex; gap: 16px; flex-wrap: wrap; }
+.row .checks .check { color: var(--ink); font-size: 14px; }

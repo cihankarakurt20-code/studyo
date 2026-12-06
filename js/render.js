@@ -1,5 +1,6 @@
 // Draws one frame: top video, tab strip, document page with text, caret and highlight.
-import { W, H, TOP, TABS_H, PAGE_TOP, TEXT_LEFT, TEXT_W, PAD_TOP, PAD_BOTTOM, SIZES, Layouter } from './layout.js';
+import { W, H, TOP, TABS_H, TOOL_H, TEXT_LEFT, TEXT_W, PAD_TOP, PAD_BOTTOM, SIZES, Layouter } from './layout.js';
+import { drawToolbar } from './toolbar.js';
 
 const PAGE_BG = '#FDFAFE';
 const INK = '#111111';
@@ -16,17 +17,21 @@ export class Renderer {
 
   draw(t, st, o) {
     const c = this.ctx;
+    const showTabs = o.showTabs !== false, showTool = o.showToolbar !== false;
+    const toolY = TOP + (showTabs ? TABS_H : 0);
+    const pageTop = toolY + (showTool ? TOOL_H : 0);
     c.save();
     c.fillStyle = PAGE_BG;
-    c.fillRect(0, PAGE_TOP, W, H - PAGE_TOP);
-    this.drawPage(t, st, o);
+    c.fillRect(0, pageTop, W, H - pageTop);
+    this.drawPage(t, st, o, pageTop);
     c.restore();
-    this.drawTabs(o.tabs);
+    if (showTool) drawToolbar(c, toolY, { font: o.font, size: o.size, bg: PAGE_BG });
+    if (showTabs) this.drawTabs(o.tabs);
     this.drawTop(o);
   }
 
   // ---------- page ----------
-  drawPage(t, st, o) {
+  drawPage(t, st, o, PAGE_TOP) {
     const c = this.ctx;
     const { px, lh } = SIZES[o.size] || SIZES.m;
     const font = `400 ${px}px "${o.font}", serif`;

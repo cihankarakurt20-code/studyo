@@ -10,7 +10,7 @@ const START = 0.8;
 
 const DEFAULTS = {
   day: 1, account: 'cihan.log', docTitle: '', otherTabs: '', tabColor: '#c2e5ef', topColor: '#000000',
-  font: 'Tinos', fontSize: 'm', sound: 'macbook', keyVol: 0.8,
+  font: 'Tinos', fontSize: 'm', sound: 'macbook', keyVol: 0.8, showTabs: true, showToolbar: true,
   total: 45, tail: 4, typos: 2, seed: 7, mode: 'paste', hl: '', autoDay: true,
   pasteText: '', rec: null, v: 2,
 };
@@ -56,7 +56,7 @@ function tabs() {
 
 function frameOpts(t) {
   const hl = TL && TL.range ? { range: TL.range, progress: (t - (TL.end + 0.35)) / 0.6 } : null;
-  return { font: S.font, size: S.fontSize, tabs: tabs(), highlight: hl, topColor: S.topColor };
+  return { font: S.font, size: S.fontSize, tabs: tabs(), highlight: hl, topColor: S.topColor, showTabs: !!S.showTabs, showToolbar: !!S.showToolbar };
 }
 
 function renderAt(t) {
@@ -334,6 +334,8 @@ function syncInputs() {
   $('typosOut').textContent = S.typos;
   $('hlText').value = S.hl;
   $('autoDay').checked = !!S.autoDay;
+  $('showTabs').checked = !!S.showTabs;
+  $('showToolbar').checked = !!S.showToolbar;
   $('pasteText').value = S.pasteText;
   updateHint();
   setMode(S.mode, true);
@@ -366,6 +368,8 @@ bind('tail', 'tail', { num: true });
 bind('typos', 'typos', { num: true });
 bind('hlText', 'hl');
 bind('autoDay', 'autoDay', { check: true, rebuildOn: false });
+bind('showTabs', 'showTabs', { check: true, rebuildOn: false });
+bind('showToolbar', 'showToolbar', { check: true, rebuildOn: false });
 bind('pasteText', 'pasteText');
 
 // record number: digits only, shown as 0001
@@ -398,7 +402,7 @@ $('cancelBtn').addEventListener('click', () => { if (exporting) exporting.cancel
 async function init() {
   syncInputs();
   const loads = ['Tinos', 'Arimo', 'Cousine'].map(f => document.fonts.load(`400 30px "${f}"`, 'Ağış'));
-  loads.push(document.fonts.load('500 19px "Inter"', 'Ağış'));
+  loads.push(document.fonts.load('500 19px "Inter"', 'Ağış'), document.fonts.load('400 17px "Inter"', 'Normal'), document.fonts.load('700 19px "Arimo"', 'B'));
   try { await Promise.all(loads); } catch (_) {}
   rebuild();
   loadPack(S.sound).catch(() => {});

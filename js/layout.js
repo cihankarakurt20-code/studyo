@@ -5,6 +5,7 @@ export const W = 1080;
 export const H = 1920;
 export const TOP = 736;          // top video area height
 export const TABS_H = 56;        // tab strip height
+export const TOOL_H = 60;         // editor toolbar band height
 export const PAGE_TOP = TOP + TABS_H;
 export const TEXT_LEFT = 108;
 export const TEXT_W = 820;

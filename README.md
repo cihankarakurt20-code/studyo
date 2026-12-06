@@ -40,7 +40,8 @@ Metinden bir cümleyi bu alana yapıştırın. Yazı bitince o cümle sarıyla v
 - **Klavye sesi:** Varsayılan **MacBook**. Diğer seçenekler: *Apple klavye (makas)*, üç mekanik klavye ve *Kapalı*. Hepsi gerçek kayıt. **Dinle** ile deneyin.
 - **Hesap adı / Belge adı:** Sekmede görünen ad. Boş bırakırsanız "#0012 · cihan.log" gibi otomatik olur.
 - **Diğer sekmeler:** Boş bırakırsanız önceki iki kaydın sekmeleri görünür.
-- **Sekme rengi, video alanı rengi** (varsayılan siyah), **yazı tipi** (Times, Arial, Daktilo), **yazı boyu.**
+- **Göster:** Belgenin üstündeki **sekmeler** ve **araç çubuğu** (yakınlaştırma, Normal text, yazı tipi, boyut, B I U, listeler). İkisi de varsayılan olarak açık, ayrı ayrı kapatılabilir.
+- **Sekme rengi, video alanı rengi** (varsayılan siyah), **yazı tipi** (Times, Arial, Daktilo), **yazı boyu.** Araç çubuğundaki yazı tipi ve boyut da bu seçime göre değişir.
 
 ### 3. Süre
 - **Video süresi:** Varsayılan 45 sn.
@@ -72,6 +73,7 @@ css/                  görünüm
 js/app.js             arayüz, önizleme, ayarlar
 js/exporter.js        MP4 üretimi (kare kare kodlama, yedek olarak gerçek zamanlı kayıt)
 js/render.js          her kareyi çizer (sekmeler, belge, imleç, vurgu)
+js/toolbar.js         belgenin araç çubuğu
 js/layout.js          satır kaydırma ve ölçüler
 js/timeline.js        iki modun yazma zaman çizelgesi
 js/recorder.js        Kayıt modunda tuş vuruşlarını kaydeder
