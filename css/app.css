@@ -30,7 +30,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand-caret { display: inline-block; width: 2px; height: 20px; background: var(--ink); margin-right: 8px; animation: blink 1.06s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .day-pill { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; background: var(--hl); padding: 4px 6px 4px 12px; border-radius: 999px; }
-.day-pill input { width: 56px; border: 0; background: rgba(255,255,255,.65); border-radius: 999px; padding: 4px 8px; text-align: center; font-weight: 600; }
+.day-pill input { width: 64px; border: 0; background: rgba(255,255,255,.65); border-radius: 999px; padding: 4px 8px; text-align: center; font-weight: 600; }
 
 .layout { display: grid; grid-template-columns: 1fr; gap: 18px; padding: 16px; max-width: 1200px; margin: 0 auto; }
 @media (min-width: 900px) {
@@ -41,7 +41,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .canvas-wrap { position: relative; width: 100%; max-width: 46vh; margin: 0 auto; aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; background: #222; box-shadow: 0 10px 30px rgba(40, 30, 10, .18); touch-action: none; }
 @media (max-width: 899px) { .canvas-wrap { max-width: min(78vw, 46vh); } }
 #cv { width: 100%; height: 100%; display: block; }
-.video-hint { position: absolute; left: 0; right: 0; top: 17%; text-align: center; color: rgba(255,255,255,.7); font-size: 13px; pointer-events: none; }
+.video-hint { position: absolute; left: 0; right: 0; top: 0; height: 38.33%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: rgba(255,255,255,.72); font-size: 12px; text-align: center; pointer-events: none; border: 1.5px dashed rgba(255,255,255,.28); border-radius: 18px 18px 0 0; }
+.video-hint b { font-size: 14px; font-weight: 600; color: rgba(255,255,255,.9); }
+.video-hint.light { color: rgba(0,0,0,.6); border-color: rgba(0,0,0,.25); }
+.video-hint.light b { color: rgba(0,0,0,.8); }
 
 .transport { display: flex; align-items: center; gap: 10px; max-width: 46vh; margin: 12px auto 0; }
 .transport input[type=range] { flex: 1; accent-color: var(--ink); }
@@ -123,3 +126,7 @@ html, body { overflow-x: hidden; }
 @media (max-width: 899px) {
   input, select, textarea, #pasteText { font-size: 16px; } /* stops iOS from zooming on focus */
 }
+
+.error { font-size: 13px; color: #8f1d1d; background: #fbe9e6; border-radius: 10px; padding: 10px 12px; margin: 4px 0; line-height: 1.45; white-space: pre-wrap; }
+.edits-guide ol { margin: 6px 0 2px; padding-left: 20px; }
+.edits-guide li { margin: 3px 0; }

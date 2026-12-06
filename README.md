@@ -1,111 +1,92 @@
 # cihan.log stüdyo
 
-Günlük yazı videoları için küçük bir uygulama. Üstte gün içinde çektiğiniz video, altta canlı yazılıyormuş gibi akan bir belge. Metni yazarsınız, videoyu seçersiniz, Reels'e hazır 1080×1920 videoyu indirirsiniz.
+Günlük yazı videoları için küçük bir uygulama. Videonun alt kısmında yazılıyormuş gibi akan bir belge görünür. Üst kısım boş bırakılır, oraya kendi çektiğiniz videoyu Edits'te eklersiniz.
 
-Mac'te ve iPhone'da tarayıcıda çalışır. Kurulum gerektirmez. Videolarınız ve metinleriniz hiçbir yere yüklenmez, her şey kendi cihazınızda üretilir.
+Mac'te ve iPhone'da tarayıcıda çalışır, kurulum gerektirmez. Metinleriniz hiçbir yere yüklenmez, video kendi cihazınızda üretilir.
 
----
-
-## Kurulum (bir kerelik, yaklaşık 5 dakika)
-
-**1. GitHub'da boş bir depo açın**
-- [github.com](https://github.com) adresinde oturum açın (hesabınız yoksa ücretsiz açabilirsiniz).
-- Sağ üstteki **+** düğmesine, sonra **New repository**'ye tıklayın.
-- *Repository name* alanına `studyo` yazın.
-- **Public** seçili olsun. Ücretsiz GitHub Pages yalnızca herkese açık depolarda çalışır. Depoda sadece uygulamanın kodu durur, videolarınız ya da metinleriniz durmaz.
-- **Create repository**'ye tıklayın.
-
-**2. Dosyaları yükleyin**
-- Açılan sayfada **uploading an existing file** bağlantısına tıklayın.
-- Zip'i açın, çıkan `cihanlog-studyo` klasörüne girin.
-- İçindeki **her şeyi** (`index.html`, `css`, `js`, `fonts`, `sounds`, `icons` ve diğer dosyalar) seçip tarayıcıdaki yükleme alanına sürükleyin. Klasörün kendisini değil, içindekileri sürükleyin: `index.html` deponun en üstünde olmalı.
-- Yükleme bitince alttaki **Commit changes** düğmesine basın.
-
-**3. Siteyi açın**
-- Deponun **Settings** sekmesine, soldaki menüden **Pages**'e girin.
-- *Build and deployment* bölümünde *Source* olarak **Deploy from a branch** seçin.
-- *Branch* olarak **main** ve **/ (root)** seçip **Save**'e basın.
-- 1–2 dakika sonra sayfanın üstünde adresiniz görünür:
-  `https://KULLANICI-ADINIZ.github.io/studyo/`
-
-**4. Cihazlarınıza ekleyin**
-- **iPhone:** Adresi Safari'de açın → Paylaş düğmesi → **Ana Ekrana Ekle**. Uygulama artık ana ekranda bir simge olarak durur.
-- **Mac:** Adresi Safari'de açın → **Dosya → Dock'a Ekle** (macOS Sonoma ve sonrası). Ya da adresi yer imlerine ekleyin.
+Adres: **https://cihankarakurt20-code.github.io/studyo/**
 
 ---
 
-## Kullanım
+## Günlük akış
 
-### 1. Üst video
-**Videoyu seç** ile galeriden videoyu seçin.
-- **Başlangıç:** Videonun hangi saniyeden başlayacağını ayarlar.
-- **Kadraj:** Önizlemenin üst kısmını parmağınızla (Mac'te fareyle) sürükleyerek kadrajı kaydırın. **Yakınlaştır** ile büyütün.
-- **Video sesi:** Videonun kendi sesinin düzeyi. Müzik ekleyecekseniz kısabilirsiniz.
+1. Uygulamada metni yazın ya da yapıştırın, **Videoyu oluştur**'a basın.
+2. **Fotoğraflara kaydet** ile videoyu galeriye kaydedin.
+3. Edits'te:
+   - Yeni proje açın, bu videoyu ekleyin.
+   - Hiçbir klip seçili değilken **Overlay**'e dokunup kendi çektiğiniz videoyu ekleyin.
+   - Overlay'i ekran genişliğinde büyütüp üstteki siyah alanı kaplayacak şekilde yerleştirin, taşan kısmı **Crop** ile kırpın.
+   - Müziği ekleyin. Klavye sesinin duyulduğu bir düzeyde tutun.
+   - Doğrudan Instagram'a paylaşın.
 
-### 2. Yazı — iki mod var
+---
+
+## Uygulamanın bölümleri
+
+### 1. Yazı: iki mod var
 
 **Yapıştır modu**
 Metni Notlar'da ya da başka bir yerde istediğiniz kadar düzelterek yazın, sonra buraya yapıştırın. Uygulama doğal bir yazma ritmi uydurur: noktalarda duraksar, paragraf aralarında bekler, birkaç yerde yazım hatası yapıp siler.
 - **Yazım hatası:** Kaç yerde hata yapılıp silineceğini seçer (0–5).
 - **Ritmi değiştir:** Aynı metni farklı bir ritimle yeniden dağıtır.
 
-> İpucu: Metni Mac'te Notlar'a yazarsanız iCloud ile iPhone'a geçer, orada yapıştırıp videoyu galeriden seçebilirsiniz.
-
 **Kayıt modu**
-**Yazmaya başla**'ya basın ve metni uygulamanın içindeki sayfaya kendiniz yazın. Kayıt ilk tuşa bastığınızda başlar. Her tuşa bastığınız an, duraksamalarınız ve sildiğiniz her şey kaydedilir. Bitirince **Bitir**'e basın. Videoda gerçek yazışınız, süreye sığacak kadar hızlandırılmış olarak oynar. Uzun düşünme araları yazma kısmından daha çok kısaltılır, böylece video takılmadan akar.
-
-> Kayıt modu için Mac klavyesi daha doğal sonuç verir. iPhone'da otomatik düzeltme kapalıdır, ama klavyenin önerdiği kelimeye dokunursanız kelime bir anda yazılır.
+**Yazmaya başla**'ya basın ve metni uygulamanın içindeki sayfaya kendiniz yazın. Kayıt ilk tuşa bastığınızda başlar. Her tuşa bastığınız an, duraksamalarınız ve sildiğiniz her şey kaydedilir. Bitirince **Bitir**'e basın. Videoda gerçek yazışınız, süreye sığacak kadar hızlandırılmış olarak oynar. Uzun düşünme araları yazma kısmından daha çok kısaltılır, böylece video takılmadan akar. Kayıt modu için Mac klavyesi daha doğal sonuç verir.
 
 **Sarı cümle**
 Metinden bir cümleyi bu alana yapıştırın. Yazı bitince o cümle sarıyla vurgulanır.
 
-### 3. Görünüm ve ses
-- **Hesap adı / Belge adı:** Sekmede görünen ad. Boş bırakırsanız "Gün 12 · cihan.log" gibi otomatik olur.
-- **Diğer sekmeler:** Boş bırakırsanız önceki iki günün sekmeleri görünür. İsterseniz her satıra bir sekme adı yazın.
-- **Sekme rengi, yazı tipi** (Times, Arial, Daktilo), **yazı boyu.**
-- **Klavye sesi:** Gerçek mekanik klavye kayıtları. *Derin (Topre)*, *Dengeli (MX Brown)*, *Tıkırtılı (MX Blue)* ya da *Kapalı*. **Dinle** ile deneyin.
+### 2. Görünüm ve ses
+- **Klavye sesi:** Varsayılan **MacBook**. Diğer seçenekler: *Apple klavye (makas)*, üç mekanik klavye ve *Kapalı*. Hepsi gerçek kayıt. **Dinle** ile deneyin.
+- **Hesap adı / Belge adı:** Sekmede görünen ad. Boş bırakırsanız "#0012 · cihan.log" gibi otomatik olur.
+- **Diğer sekmeler:** Boş bırakırsanız önceki iki kaydın sekmeleri görünür.
+- **Sekme rengi, video alanı rengi** (varsayılan siyah), **yazı tipi** (Times, Arial, Daktilo), **yazı boyu.**
 
-### 4. Süre
+### 3. Süre
 - **Video süresi:** Varsayılan 45 sn.
-- **Yazı bittikten sonra:** Yazı bittikten sonra imlecin kaç saniye yanıp söneceği. Varsayılan 4 sn. Bu sürede sarı cümle belirir ve üst videodaki kapanış hareketi görünür.
+- **Yazı bittikten sonra:** Yazı bittikten sonra imlecin kaç saniye yanıp söneceği (varsayılan 4 sn). Bu sürede sarı cümle belirir.
 
-Altta yazının saniyede kaç harf akacağı yazar. Çok hızlıysa uyarı çıkar.
+### Kayıt numarası
+Sağ üstteki **#0001** her videonun numarasıdır ve sekmede görünür. Video oluşunca kendiliğinden bir artar (#0002, #0003…). Kutucuktan bu davranışı kapatabilir, numarayı elle de değiştirebilirsiniz.
 
 ### Videoyu oluştur
-- **▶** ile önce önizleyin.
-- **Videoyu oluştur**'a basın. Kayıt gerçek zamanlı sürer (45 sn'lik video yaklaşık 45 sn'de hazırlanır). **Bu sırada ekranı kilitlemeyin ve uygulamadan çıkmayın.**
-- **iPhone:** **Fotoğraflara kaydet / Paylaş** → **Videoyu Kaydet**.
-- **Mac:** **İndir**.
-- Müziği Instagram'da paylaşırken ekleyin.
-- Video oluşunca gün sayısı kendiliğinden bir artar. Bunu kutucuktan kapatabilir ya da sağ üstteki "Gün" alanından elle değiştirebilirsiniz.
+- Video kare kare üretilir, birkaç saniye sürer. Tarayıcı bunu desteklemiyorsa gerçek zamanlı kayda geçilir (45 sn'lik video yaklaşık 45 sn'de hazırlanır). Bu durumda ekranı kilitlemeyin.
+- **iPhone:** **Fotoğraflara kaydet** → **Videoyu Kaydet**.
+- **Mac:** **Dosya olarak indir**.
+- Bir sorun çıkarsa kırmızı kutuda hata mesajı görünür. Ekran görüntüsünü gönderirseniz düzeltilebilir.
 
 ---
 
 ## Bilmekte fayda var
-- **Tarayıcı:** Safari önerilir, MP4 üretir. Chrome'un yeni sürümleri de MP4 üretir. Eski bir tarayıcı WebM üretirse uygulama uyarır.
-- **Kayıtlar cihaza özel:** Metin, kayıt ve ayarlar o cihazın tarayıcısında saklanır. Mac'teki taslak iPhone'da görünmez.
-- **Kısa video:** Seçtiğiniz video 45 sn'den kısaysa son kısımda görüntü son karede durur. Uygulama bunu önceden uyarır.
-- **Güncelleme:** Değiştirdiğiniz dosyaları GitHub'a yeniden yüklediğinizde site birkaç dakika içinde güncellenir. iPhone'da eski sürüm görünürse uygulamayı kapatıp yeniden açın.
+- **Tarayıcı:** Safari önerilir. Video H.264 MP4 olarak çıkar, Edits ve Instagram sorunsuz açar.
+- **Kayıtlar cihaza özel:** Metin, kayıt ve ayarlar o cihazın tarayıcısında saklanır.
+- **Güncelleme:** iPhone'da eski sürüm görünürse uygulamayı kapatıp yeniden açın.
 
 ---
 
 ## Dosyalar
 
 ```
-index.html          sayfa
-css/                görünüm
-js/app.js           arayüz, önizleme ve video kaydı
-js/render.js        her kareyi çizer (video, sekmeler, belge, imleç, vurgu)
-js/layout.js        satır kaydırma ve ölçüler
-js/timeline.js      iki modun yazma zaman çizelgesi
-js/recorder.js      Kayıt modunda tuş vuruşlarını kaydeder
-js/audio.js         klavye sesleri
-sounds/             klavye kayıtları (her paket için bir ses dosyası ve kesim listesi)
-fonts/              yazı tipleri
-icons/              ana ekran simgeleri
+index.html            sayfa
+css/                  görünüm
+js/app.js             arayüz, önizleme, ayarlar
+js/exporter.js        MP4 üretimi (kare kare kodlama, yedek olarak gerçek zamanlı kayıt)
+js/render.js          her kareyi çizer (sekmeler, belge, imleç, vurgu)
+js/layout.js          satır kaydırma ve ölçüler
+js/timeline.js        iki modun yazma zaman çizelgesi
+js/recorder.js        Kayıt modunda tuş vuruşlarını kaydeder
+js/audio.js           klavye sesleri
+js/vendor/            mp4-muxer
+sounds/               klavye kayıtları ve lisansları
+fonts/                yazı tipleri
+icons/                ana ekran simgeleri
 ```
 
 ## Lisanslar
 - Uygulama kodu: MIT (`LICENSE`).
-- Klavye sesleri: [Mechvibes](https://github.com/hainguyents13/mechvibes) projesinin *Topre Purple Hybrid PBT*, *CherryMX Brown ABS* ve *CherryMX Blue ABS* paketlerindeki gerçek kayıtlardan kesildi. MIT lisanslı, bkz. `sounds/LICENSE-mechvibes.txt`.
+- Klavye sesleri gerçek kayıtlardan kesildi. Ayrıntılar `sounds/README.md` dosyasında.
+  - MacBook: khenshom, MacBook Pro 2018 klavyesi (CC0).
+  - Apple klavye: Silvacine (CC0). İkisi de [keymesh](https://github.com/MaedaArthur/keymesh) paketlerinden.
+  - Mekanik sesler: [Mechvibes](https://github.com/hainguyents13/mechvibes) (MIT).
+- MP4 kutusu: [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT, `js/vendor/LICENSE-mp4-muxer.txt`).
 - Yazı tipleri: Tinos, Arimo, Cousine ve Inter. SIL Open Font License 1.1, bkz. `fonts/LICENSE-*.txt`.

@@ -12,7 +12,6 @@ export class Renderer {
     this.lay = new Layouter(this.ctx);
     this.scroll = 0;
     this.lastT = null;
-    this.videoRect = null;
   }
 
   draw(t, st, o) {
@@ -171,33 +170,11 @@ export class Renderer {
     c.stroke();
   }
 
-  // ---------- top video ----------
+  // ---------- top area: left empty for the video added later in Edits ----------
   drawTop(o) {
     const c = this.ctx;
-    c.save();
-    c.beginPath();
-    c.rect(0, 0, W, TOP);
-    c.clip();
-    const v = o.video;
-    if (v && v.videoWidth && v.readyState >= 2) {
-      const vw = v.videoWidth, vh = v.videoHeight;
-      const s = Math.max(W / vw, TOP / vh) * (o.zoom || 1);
-      const dw = vw * s, dh = vh * s;
-      const px = Math.max(-1, Math.min(1, o.panX || 0));
-      const py = Math.max(-1, Math.min(1, o.panY || 0));
-      const x = (W - dw) / 2 + px * (dw - W) / 2;
-      const y = (TOP - dh) / 2 + py * (dh - TOP) / 2;
-      c.drawImage(v, x, y, dw, dh);
-      this.videoRect = { dw, dh };
-    } else {
-      const g = c.createLinearGradient(0, 0, W, TOP);
-      g.addColorStop(0, '#2b2a28');
-      g.addColorStop(1, '#4a4540');
-      c.fillStyle = g;
-      c.fillRect(0, 0, W, TOP);
-      this.videoRect = null;
-    }
-    c.restore();
+    c.fillStyle = o.topColor || '#000000';
+    c.fillRect(0, 0, W, TOP);
   }
 }
 

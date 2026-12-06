@@ -1,9 +1,11 @@
-// Keyboard sounds: real recordings (Mechvibes packs, MIT) cut into press/release clips.
+// Keyboard sounds: real recordings cut into press/release clips (see sounds/README.md).
 
 export const PACKS = {
-  topre: 'Derin (Topre)',
-  brown: 'Dengeli (MX Brown)',
-  blue: 'Tıkırtılı (MX Blue)',
+  macbook: 'MacBook',
+  apple: 'Apple klavye (makas)',
+  topre: 'Mekanik: Derin (Topre)',
+  brown: 'Mekanik: Dengeli (MX Brown)',
+  blue: 'Mekanik: Tıkırtılı (MX Blue)',
 };
 
 let ctx = null;
@@ -11,7 +13,7 @@ let ctx = null;
 export function audioCtx() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
-    ctx = new AC({ latencyHint: 'playback' });
+    ctx = new AC();
   }
   return ctx;
 }
@@ -59,9 +61,8 @@ function play(c, pack, name, when, gain, rate, dest, list) {
   list.push(src);
 }
 
-// Schedule clicks for events with time >= fromT. `when0` is the audio-clock time that equals t = 0.
-export function scheduleKeys(pack, events, { when0, fromT = 0, volume = 0.8, dest, seed = 7 }) {
-  const c = audioCtx();
+// Schedule clicks for events with time >= fromT. `when0` is the context time that equals t = 0.
+export function scheduleKeys(pack, events, { when0, fromT = 0, volume = 0.8, dest, seed = 7, c = audioCtx() }) {
   const list = [];
   if (!pack || volume <= 0) return list;
   let a = seed >>> 0;
@@ -83,8 +84,7 @@ export function scheduleKeys(pack, events, { when0, fromT = 0, volume = 0.8, des
 }
 
 // A gentle limiter in front of an output so stacked clicks never clip.
-export function masterBus(out) {
-  const c = audioCtx();
+export function masterBus(out, c = audioCtx()) {
   const input = c.createGain();
   const comp = c.createDynamicsCompressor();
   comp.threshold.value = -8;
@@ -94,6 +94,22 @@ export function masterBus(out) {
   comp.release.value = 0.12;
   input.connect(comp).connect(out);
   return { input, disconnect() { try { input.disconnect(); comp.disconnect(); } catch (_) {} } };
+}
+
+// Render the whole keyboard track faster than real time (for the encoder export).
+export async function renderKeys(pack, events, { duration, volume = 0.8, sampleRate = 48000 }) {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const length = Math.ceil(duration * sampleRate);
+  const oc = new OAC(2, length, sampleRate);
+  if (pack && volume > 0) {
+    const bus = masterBus(oc.destination, oc);
+    scheduleKeys(pack, events, { when0: 0, volume, dest: bus.input, c: oc });
+  }
+  return await new Promise((res, rej) => {
+    oc.oncomplete = (ev) => res(ev.renderedBuffer);
+    const p = oc.startRendering();
+    if (p && p.then) p.then(res, rej);
+  });
 }
 
 export function stopAll(list) {
@@ -107,8 +123,8 @@ export async function demo(name, volume) {
   await c.resume();
   const ev = [];
   let t = 0;
-  const txt = 'merhaba dünya\n';
-  for (const ch of txt) { t += 0.09 + Math.random() * 0.08; ev.push({ t, k: 'i', s: ch }); }
+  for (const ch of 'merhaba dünya\n') { t += 0.09 + Math.random() * 0.08; ev.push({ t, k: 'i', s: ch }); }
   ev.push({ t: t + 0.35, k: 'd' });
-  scheduleKeys(pack, ev, { when0: c.currentTime + 0.05, volume, dest: c.destination });
+  const bus = masterBus(c.destination);
+  scheduleKeys(pack, ev, { when0: c.currentTime + 0.05, volume, dest: bus.input });
 }

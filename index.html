@@ -18,14 +18,14 @@
 <body>
 <header class="topbar">
   <div class="brand"><span class="brand-caret"></span><span id="brandName">cihan.log</span> <em>stüdyo</em></div>
-  <label class="day-pill">Gün <input id="day" type="number" min="1" inputmode="numeric"></label>
+  <label class="day-pill" title="Kayıt numarası">#<input id="day" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
 </header>
 
 <main class="layout">
   <section class="stage">
-    <div class="canvas-wrap" id="canvasWrap">
+    <div class="canvas-wrap">
       <canvas id="cv" width="1080" height="1920"></canvas>
-      <div class="video-hint" id="videoHint">Üst video seçilmedi</div>
+      <div class="video-hint" id="videoHint"><b>Video alanı</b><span>Kendi videonuzu buraya Edits'te ekleyeceksiniz</span></div>
     </div>
     <div class="transport">
       <button id="playBtn" class="round" aria-label="Önizle">▶</button>
@@ -36,17 +36,7 @@
 
   <section class="panel">
     <details class="card" open>
-      <summary><b>1</b> Üst video</summary>
-      <label class="file-btn">Videoyu seç<input id="videoFile" type="file" accept="video/*"></label>
-      <p id="videoInfo" class="hint">Telefonla çektiğiniz dikey video. Kadrajı kaydırmak için önizlemenin üst kısmını sürükleyin.</p>
-      <div class="row"><span>Başlangıç</span><input id="vStart" type="range" min="0" max="0" step="0.1" value="0"><output id="vStartOut">0,0 sn</output></div>
-      <div class="row"><span>Yakınlaştır</span><input id="vZoom" type="range" min="1" max="3" step="0.01" value="1"></div>
-      <div class="row"><span>Video sesi</span><input id="vVol" type="range" min="0" max="1" step="0.01"></div>
-      <p id="videoWarn" class="warn" hidden></p>
-    </details>
-
-    <details class="card" open>
-      <summary><b>2</b> Yazı</summary>
+      <summary><b>1</b> Yazı</summary>
       <div class="seg" id="modeSeg">
         <button data-mode="paste">Yapıştır</button>
         <button data-mode="record">Kayıt</button>
@@ -73,29 +63,32 @@
     </details>
 
     <details class="card">
-      <summary><b>3</b> Görünüm ve ses</summary>
+      <summary><b>2</b> Görünüm ve ses</summary>
+      <div class="row"><span>Klavye sesi</span>
+        <select id="sound">
+          <option value="macbook">MacBook</option>
+          <option value="apple">Apple klavye (makas)</option>
+          <option value="topre">Mekanik: Derin (Topre)</option>
+          <option value="brown">Mekanik: Dengeli (MX Brown)</option>
+          <option value="blue">Mekanik: Tıkırtılı (MX Blue)</option>
+          <option value="off">Kapalı</option>
+        </select>
+        <button id="soundTest" class="ghost small">Dinle</button></div>
+      <div class="row"><span>Klavye ses düzeyi</span><input id="keyVol" type="range" min="0" max="1.5" step="0.01"></div>
       <label class="field"><span>Hesap adı</span><input id="account" autocomplete="off"></label>
       <label class="field"><span>Belge adı</span><input id="docTitle" autocomplete="off"></label>
       <label class="field"><span>Diğer sekmeler <em>her satıra bir tane</em></span>
         <textarea id="otherTabs" rows="2"></textarea></label>
       <div class="row"><span>Sekme rengi</span><input id="tabColor" type="color"></div>
+      <div class="row"><span>Video alanı rengi</span><input id="topColor" type="color"></div>
       <div class="row"><span>Yazı tipi</span>
         <select id="font"><option value="Tinos">Times</option><option value="Arimo">Arial</option><option value="Cousine">Daktilo</option></select></div>
       <div class="row"><span>Yazı boyu</span>
         <select id="fontSize"><option value="s">Küçük</option><option value="m">Orta</option><option value="l">Büyük</option></select></div>
-      <div class="row"><span>Klavye sesi</span>
-        <select id="sound">
-          <option value="off">Kapalı</option>
-          <option value="topre">Derin (Topre)</option>
-          <option value="brown">Dengeli (MX Brown)</option>
-          <option value="blue">Tıkırtılı (MX Blue)</option>
-        </select>
-        <button id="soundTest" class="ghost small">Dinle</button></div>
-      <div class="row"><span>Klavye ses düzeyi</span><input id="keyVol" type="range" min="0" max="1.5" step="0.01"></div>
     </details>
 
     <details class="card">
-      <summary><b>4</b> Süre</summary>
+      <summary><b>3</b> Süre</summary>
       <div class="row"><span>Video süresi</span><span class="num"><input id="total" type="number" min="10" max="180" step="1" inputmode="numeric"> sn</span></div>
       <div class="row"><span>Yazı bittikten sonra</span><span class="num"><input id="tail" type="number" min="1" max="15" step="0.5" inputmode="decimal"> sn</span></div>
       <p id="speedInfo" class="hint"></p>
@@ -103,22 +96,32 @@
 
     <div class="export">
       <button id="exportBtn" class="primary big">Videoyu oluştur</button>
-      <label class="check"><input id="autoDay" type="checkbox"> Video oluşunca gün sayısını bir artır</label>
+      <label class="check"><input id="autoDay" type="checkbox"> Video oluşunca numarayı bir artır</label>
       <div id="progress" hidden>
         <div class="bar"><i id="progBar"></i></div>
         <div class="prog-row"><span id="progLbl">Hazırlanıyor…</span><button id="cancelBtn" class="ghost small">Durdur</button></div>
-        <p class="hint">Video gerçek zamanlı kaydediliyor. Bitene kadar ekranı kilitlemeyin ve uygulamadan çıkmayın.</p>
+        <p id="progHint" class="hint"></p>
       </div>
+      <p id="errBox" class="error" hidden></p>
       <div id="result" hidden>
         <video id="resultVideo" controls playsinline></video>
         <div class="btns">
-          <button id="shareBtn" class="primary">Fotoğraflara kaydet / Paylaş</button>
-          <a id="dlLink" class="btn">İndir</a>
+          <button id="shareBtn" class="primary">Fotoğraflara kaydet</button>
+          <a id="dlLink" class="btn">Dosya olarak indir</a>
         </div>
         <p id="fmtNote" class="warn" hidden></p>
+        <div class="summary edits-guide">
+          <b>Edits'te</b>
+          <ol>
+            <li>Yeni proje açın, bu videoyu ekleyin.</li>
+            <li>Hiçbir klip seçili değilken <b>Overlay</b>'e dokunup kendi videonuzu ekleyin.</li>
+            <li>Overlay'i ekran genişliğinde büyütüp siyah alanı kaplayacak şekilde üste yerleştirin, taşan kısmı <b>Crop</b> ile kırpın.</li>
+            <li>Müziği ekleyin, klavye sesinin duyulduğu bir düzeyde tutun.</li>
+          </ol>
+        </div>
       </div>
     </div>
-    <p class="foot">Videolar ve metinler hiçbir yere yüklenmez; her şey bu cihazda üretilir.</p>
+    <p class="foot">Metinler hiçbir yere yüklenmez; video bu cihazda üretilir.</p>
   </section>
 </main>
 
@@ -134,7 +137,6 @@
   </div>
 </div>
 
-<video id="srcVideo" class="offscreen" playsinline webkit-playsinline preload="auto"></video>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

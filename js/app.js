@@ -1,7 +1,7 @@
-import { W, TOP } from './layout.js';
 import { Renderer } from './render.js';
 import { normalizeText, buildPasteEvents, buildRecordedEvents, finalText, findHighlight, Player } from './timeline.js';
 import { audioCtx, loadPack, scheduleKeys, stopAll, demo, masterBus } from './audio.js';
+import { encoderPlan, exportWithEncoders, exportWithRecorder, recorderAvailable } from './exporter.js';
 import { TypingRecorder } from './recorder.js';
 
 const $ = (id) => document.getElementById(id);
@@ -9,10 +9,10 @@ const STORE = 'cihanlog.studio.v1';
 const START = 0.8;
 
 const DEFAULTS = {
-  day: 1, account: 'cihan.log', docTitle: '', otherTabs: '', tabColor: '#c2e5ef',
-  font: 'Tinos', fontSize: 'm', sound: 'topre', keyVol: 0.7, vVol: 0.6,
+  day: 1, account: 'cihan.log', docTitle: '', otherTabs: '', tabColor: '#c2e5ef', topColor: '#000000',
+  font: 'Tinos', fontSize: 'm', sound: 'macbook', keyVol: 0.8,
   total: 45, tail: 4, typos: 2, seed: 7, mode: 'paste', hl: '', autoDay: true,
-  pasteText: '', rec: null,
+  pasteText: '', rec: null, v: 2,
 };
 
 const SAMPLE = `Bugün fark ettim ki
@@ -25,44 +25,49 @@ Belki de mesele bitirmek değil, çizmeye devam etmek.`;
 
 let S = loadState();
 function loadState() {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; }
-  catch (_) { return { ...DEFAULTS }; }
+  let s;
+  try { s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; }
+  catch (_) { s = { ...DEFAULTS }; }
+  if (!s.v || s.v < 2) { s.sound = 'macbook'; s.v = 2; }   // switch older setups to the MacBook sound
+  return s;
 }
 function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (_) {} }
 
 const cv = $('cv');
 const R = new Renderer(cv);
-const V = { el: $('srcVideo'), url: null, ready: false, duration: 0, start: 0, zoom: 1, panX: 0, panY: 0 };
 let TL = null;
 let scrubT = 0;
 let playing = null;
 let exporting = null;
-let videoNode = null, videoGain = null;
 
 // ---------- helpers ----------
 const fmt = (n, d = 1) => Number(n).toFixed(d).replace('.', ',');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const num4 = (n) => String(Math.max(0, Math.floor(+n || 0))).padStart(4, '0');
+const tag = (n) => `#${num4(n)}`;
 
 function tabs() {
-  const active = S.docTitle.trim() || `Gün ${S.day} · ${S.account}`;
+  const active = S.docTitle.trim() || `${tag(S.day)} · ${S.account}`;
   let others;
   if (S.otherTabs.trim()) others = S.otherTabs.split('\n').map(s => s.trim()).filter(Boolean);
-  else others = [S.day - 1, S.day - 2].filter(d => d > 0).map(d => `Gün ${d} · ${S.account}`);
+  else others = [S.day - 1, S.day - 2].filter(d => d > 0).map(d => `${tag(d)} · ${S.account}`);
   return { color: S.tabColor, active, others };
 }
 
 function frameOpts(t) {
   const hl = TL && TL.range ? { range: TL.range, progress: (t - (TL.end + 0.35)) / 0.6 } : null;
-  return {
-    font: S.font, size: S.fontSize, tabs: tabs(), highlight: hl,
-    video: V.ready ? V.el : null, zoom: V.zoom, panX: V.panX, panY: V.panY,
-  };
+  return { font: S.font, size: S.fontSize, tabs: tabs(), highlight: hl, topColor: S.topColor };
 }
 
 function renderAt(t) {
   const st = TL ? TL.player.at(t) : { text: '', caret: 0, idle: t };
   R.draw(t, st, frameOpts(t));
+}
+
+function updateHint() {
+  const n = parseInt((S.topColor || '#000000').replace('#', ''), 16);
+  const lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  $('videoHint').classList.toggle('light', lum > 0.6);
 }
 
 // ---------- timeline ----------
@@ -96,90 +101,33 @@ function rebuild() {
   if (cps > 38) info += ' Bu çok hızlı olabilir: süreyi uzatın ya da metni kısaltın.';
   $('speedInfo').textContent = info;
   $('speedInfo').classList.toggle('warn', cps > 38);
-  checkVideoLength();
-  R.lastT = null;
   renderStatic();
 }
-
 let rebuildTimer = null;
 function rebuildSoon() { clearTimeout(rebuildTimer); rebuildTimer = setTimeout(rebuild, 160); }
 
-// ---------- static preview (scrubbing) ----------
-let seekBusy = false, seekWant = null;
-function seekVideo(t) {
-  return new Promise((res) => {
-    if (!V.ready) return res();
-    const target = clamp(t, 0, Math.max(0, V.duration - 0.05));
-    if (Math.abs(V.el.currentTime - target) < 0.02) return res();
-    let done = false;
-    const fin = () => { if (done) return; done = true; V.el.removeEventListener('seeked', fin); res(); };
-    V.el.addEventListener('seeked', fin);
-    setTimeout(fin, 1500);
-    V.el.currentTime = target;
-  });
-}
-async function syncVideoFrame() {
-  if (!V.ready || playing || exporting) return;
-  seekWant = V.start + scrubT;
-  if (seekBusy) return;
-  seekBusy = true;
-  while (seekWant !== null) {
-    const t = seekWant; seekWant = null;
-    await seekVideo(t);
-    if (!playing && !exporting) renderAt(scrubT);
-  }
-  seekBusy = false;
-}
 function renderStatic() {
   if (playing || exporting) return;
+  R.lastT = null;
   renderAt(scrubT);
   updateTime(scrubT);
-  syncVideoFrame();
 }
 function updateTime(t) {
-  $('timeLbl').textContent = `${fmt(Math.min(t, TL ? TL.total : 45))} / ${TL ? TL.total : 45} sn`;
+  const total = TL ? TL.total : 45;
+  $('timeLbl').textContent = `${fmt(Math.min(t, total))} / ${total} sn`;
 }
 
-// ---------- audio graph for the video's own sound ----------
-function ensureVideoGraph() {
-  const c = audioCtx();
-  if (!videoNode && V.el.src) {
-    videoNode = c.createMediaElementSource(V.el);
-    videoGain = c.createGain();
-    videoNode.connect(videoGain);
-  }
-}
-function routeVideo(dest) {
-  if (!videoGain) return;
-  try { videoGain.disconnect(); } catch (_) {}
-  videoGain.gain.value = +S.vVol;
-  if (dest) videoGain.connect(dest);
-}
-function primeMedia() {
-  // called synchronously inside a tap so iOS allows sound later
-  const c = audioCtx();
-  c.resume();
-  if (V.ready) {
-    const p = V.el.play();
-    if (p && p.then) p.then(() => { if (!playing && !exporting) V.el.pause(); }).catch(() => {});
-  }
-}
-
-// ---------- preview playback ----------
+// ---------- preview ----------
 async function startPreview() {
   if (playing || exporting) return;
-  primeMedia();
   const c = audioCtx();
-  await c.resume();
-  ensureVideoGraph();
-  const master = masterBus(c.destination);
-  routeVideo(master.input);
+  c.resume();
   const pack = await loadPack(S.sound).catch(() => null);
+  await c.resume();
+  const master = masterBus(c.destination);
   const from = scrubT >= TL.total - 0.05 ? 0 : scrubT;
-  if (V.ready) { await seekVideo(V.start + from); }
   const when0 = c.currentTime + 0.06 - from;
   const srcs = scheduleKeys(pack, TL.events, { when0, fromT: from, volume: +S.keyVol, dest: master.input });
-  if (V.ready) V.el.play().catch(() => {});
   playing = { when0, srcs, master };
   $('playBtn').textContent = '❚❚';
   R.lastT = null;
@@ -197,18 +145,16 @@ async function startPreview() {
 function stopPreview(ended) {
   if (!playing) return;
   stopAll(playing.srcs);
-  routeVideo(null);
   playing.master.disconnect();
   const t = audioCtx().currentTime - playing.when0;
   playing = null;
-  V.el.pause();
   $('playBtn').textContent = '▶';
   scrubT = ended ? 0 : clamp(t, 0, TL.total);
   $('scrub').value = scrubT;
   renderStatic();
 }
 
-// keep the screen on while recording (iPhone auto-lock can be 30 s)
+// ---------- keep the screen on during long work (iPhone auto-lock can be 30 s) ----------
 let wakeLock = null;
 async function keepAwake(on) {
   try {
@@ -223,98 +169,68 @@ async function keepAwake(on) {
 }
 
 // ---------- export ----------
-function pickMime() {
-  const list = [
-    'video/mp4;codecs=avc1.640028,mp4a.40.2',
-    'video/mp4;codecs=avc1.4d0028,mp4a.40.2',
-    'video/mp4;codecs=avc1,mp4a.40.2',
-    'video/mp4',
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm',
-  ];
-  if (!window.MediaRecorder) return null;
-  return list.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } }) || '';
-}
-
 async function exportVideo() {
   if (exporting) return;
   if (!TL || !TL.events.length) { alert('Önce yazıyı ekleyin.'); return; }
-  if (!window.MediaRecorder || !cv.captureStream) { alert('Bu tarayıcı video kaydını desteklemiyor. Safari ya da Chrome\'un güncel sürümünü kullanın.'); return; }
-  primeMedia();
+  audioCtx().resume();                 // inside the tap, so iOS allows audio
   keepAwake(true);
   stopPreview();
-  const c = audioCtx();
-  await c.resume();
-  ensureVideoGraph();
-  const pack = await loadPack(S.sound).catch(() => null);
-
-  const dest = c.createMediaStreamDestination();
-  const master = masterBus(dest);
-  const bus = master.input;
-  const mon = c.createGain();       // silent path keeps the graph running everywhere
-  mon.gain.value = 0;
-  bus.connect(mon).connect(c.destination);
-  routeVideo(bus);
-
-  const mime = pickMime();
-  const vStream = cv.captureStream(30);
-  const stream = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-  const opts = { videoBitsPerSecond: 12_000_000, audioBitsPerSecond: 192_000 };
-  if (mime) opts.mimeType = mime;
-  let rec;
-  try { rec = new MediaRecorder(stream, opts); }
-  catch (_) { rec = new MediaRecorder(stream); }
-  const chunks = [];
-  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-  const stopped = new Promise(res => { rec.onstop = res; });
-
-  setBusy(true);
+  $('errBox').hidden = true;
   $('result').hidden = true;
-  if (V.ready) await seekVideo(V.start);
+  exporting = { cancel: false };
+  setBusy(true);
+  const pack = await loadPack(S.sound).catch(() => null);
+  const job = {
+    canvas: cv, draw: (t) => renderAt(t), total: TL.total, pack, events: TL.events, volume: +S.keyVol,
+    onProgress: (p) => {
+      $('progBar').style.width = `${clamp(p, 0, 1) * 100}%`;
+      $('progLbl').textContent = `Hazırlanıyor… %${Math.round(clamp(p, 0, 1) * 100)}`;
+    },
+    isCancelled: () => !exporting || exporting.cancel,
+  };
   R.lastT = null;
   TL.player.reset();
-  renderAt(0);
 
-  rec.start(1000);
-  const when0 = c.currentTime + 0.12;
-  const srcs = scheduleKeys(pack, TL.events, { when0, volume: +S.keyVol, dest: bus });
-  exporting = { cancel: false, srcs };
-  if (V.ready) setTimeout(() => V.el.play().catch(() => {}), 110);
+  let blob = null, note = '';
+  const errors = [];
+  try {
+    const plan = await encoderPlan();
+    if (plan) {
+      $('progHint').textContent = 'Video kare kare oluşturuluyor.';
+      try {
+        blob = await exportWithEncoders(plan, job);
+        if (blob && !plan.compatible) note = 'Bu tarayıcıda H.264 kodlayıcı yok; video VP9 olarak oluştu. iPhone ve Instagram için Safari\'de oluşturun.';
+      } catch (e) {
+        errors.push(`Hızlı yöntem: ${e && e.message ? e.message : e}`);
+        blob = null;
+      }
+    }
+    if (!blob && !job.isCancelled()) {
+      if (!recorderAvailable()) throw new Error('Bu tarayıcı video oluşturmayı desteklemiyor. Safari\'nin ya da Chrome\'un güncel sürümünü kullanın.');
+      $('progHint').textContent = 'Video gerçek zamanlı kaydediliyor. Bitene kadar ekranı kilitlemeyin ve uygulamadan çıkmayın.';
+      R.lastT = null;
+      TL.player.reset();
+      blob = await exportWithRecorder(job);
+      if (blob && !blob.type.includes('mp4')) note = 'Bu tarayıcı MP4 kaydedemedi, video WebM olarak oluştu. Instagram için Safari\'de oluşturun.';
+    }
+  } catch (e) {
+    errors.push(e && e.message ? e.message : String(e));
+    blob = null;
+  }
 
-  await new Promise((res) => {
-    const frame = () => {
-      const t = c.currentTime - when0;
-      if (exporting.cancel || t >= TL.total) return res();
-      renderAt(Math.max(0, t));
-      $('progBar').style.width = `${clamp(t / TL.total, 0, 1) * 100}%`;
-      $('progLbl').textContent = `Kaydediliyor… ${fmt(Math.max(0, t))} / ${TL.total} sn`;
-      requestAnimationFrame(frame);
-    };
-    frame();
-  });
-  renderAt(TL.total);
-  await sleep(120);
-  rec.stop();
-  await stopped;
-  V.el.pause();
-  stopAll(srcs);
-  vStream.getTracks().forEach(t => t.stop());
-  routeVideo(null);
-  master.disconnect();
-  try { mon.disconnect(); } catch (_) {}
-  const cancelled = exporting.cancel;
+  const cancelled = exporting && exporting.cancel;
   exporting = null;
-  keepAwake(false);
   setBusy(false);
+  keepAwake(false);
   scrubT = 0;
   renderStatic();
   if (cancelled) return;
-
-  const type = (rec.mimeType || mime || 'video/webm').split(';')[0];
-  const ext = type.includes('mp4') ? 'mp4' : 'webm';
-  const blob = new Blob(chunks, { type });
-  showResult(blob, type, ext);
+  if (!blob) {
+    $('errBox').hidden = false;
+    $('errBox').textContent = 'Video oluşturulamadı.\n' + errors.join('\n') + '\n\nBu mesajın ekran görüntüsünü gönderirseniz sorunu bulabilirim.';
+    return;
+  }
+  showResult(blob, note);
   if (S.autoDay) {
     S.day = (+S.day || 1) + 1;
     save();
@@ -324,19 +240,22 @@ async function exportVideo() {
 }
 
 let resultUrl = null;
-function showResult(blob, type, ext) {
+function showResult(blob, note) {
   if (resultUrl) URL.revokeObjectURL(resultUrl);
   resultUrl = URL.createObjectURL(blob);
-  const name = `${(S.account || 'video').replace(/[^\w.-]+/g, '')}-gun-${S.day}.${ext}`;
+  const type = blob.type || 'video/mp4';
+  const ext = type.includes('mp4') ? 'mp4' : 'webm';
+  const name = `${(S.account || 'video').replace(/[^\w.-]+/g, '')}-${num4(S.day)}.${ext}`;
   const file = new File([blob], name, { type });
   $('resultVideo').src = resultUrl;
   $('dlLink').href = resultUrl;
   $('dlLink').download = name;
-  const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  let canShare = false;
+  try { canShare = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (_) {}
   $('shareBtn').hidden = !canShare;
   $('shareBtn').onclick = () => navigator.share({ files: [file] }).catch(() => {});
-  $('fmtNote').hidden = ext === 'mp4';
-  $('fmtNote').textContent = 'Bu tarayıcı MP4 kaydedemedi, video WebM olarak oluştu. Instagram için Safari\'de oluşturmanız daha güvenli.';
+  $('fmtNote').hidden = !note;
+  $('fmtNote').textContent = note;
   $('result').hidden = false;
   $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -348,86 +267,8 @@ function setBusy(b) {
   $('scrub').disabled = b;
   $('progBar').style.width = '0%';
   $('progLbl').textContent = 'Hazırlanıyor…';
+  $('progHint').textContent = '';
 }
-
-// ---------- video input ----------
-function checkVideoLength() {
-  const w = $('videoWarn');
-  if (!V.ready || !TL) { w.hidden = true; return; }
-  const left = V.duration - V.start;
-  if (left < TL.total - 0.1) {
-    w.hidden = false;
-    w.textContent = `Seçilen yerden sonra video ${fmt(left)} sn sürüyor; ${TL.total} sn'lik videonun son kısmında görüntü son karede durur.`;
-  } else w.hidden = true;
-}
-
-$('videoFile').addEventListener('change', (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (!f) return;
-  if (V.url) URL.revokeObjectURL(V.url);
-  V.url = URL.createObjectURL(f);
-  V.ready = false;
-  V.start = 0; V.zoom = 1; V.panX = 0; V.panY = 0;
-  $('vZoom').value = 1;
-  V.el.src = V.url;
-  V.el.load();
-});
-V.el.addEventListener('loadedmetadata', () => {
-  V.duration = V.el.duration || 0;
-  $('vStart').max = Math.max(0, V.duration - 1).toFixed(1);
-  $('vStart').value = 0;
-  $('vStartOut').textContent = '0,0 sn';
-  $('videoInfo').textContent = `Video ${fmt(V.duration)} sn. Kadrajı kaydırmak için önizlemenin üst kısmını sürükleyin.`;
-});
-V.el.addEventListener('loadeddata', () => {
-  V.ready = true;
-  $('videoHint').hidden = true;
-  checkVideoLength();
-  renderStatic();
-});
-V.el.addEventListener('error', () => {
-  $('videoWarn').hidden = false;
-  $('videoWarn').textContent = 'Bu video açılamadı. Telefonla çekilmiş bir MP4/MOV deneyin.';
-});
-$('vStart').addEventListener('input', (e) => {
-  V.start = +e.target.value;
-  $('vStartOut').textContent = `${fmt(V.start)} sn`;
-  checkVideoLength();
-  renderStatic();
-});
-$('vZoom').addEventListener('input', (e) => { V.zoom = +e.target.value; renderStatic(); });
-
-// drag the top area to move the frame
-let drag = null;
-cv.addEventListener('pointerdown', (e) => {
-  const r = cv.getBoundingClientRect();
-  const y = (e.clientY - r.top) / r.height * 1920;
-  if (y > TOP || !V.ready) return;
-  drag = { x: e.clientX, y: e.clientY, scale: W / r.width };
-  cv.setPointerCapture(e.pointerId);
-});
-cv.addEventListener('pointermove', (e) => {
-  if (!drag || !R.videoRect) return;
-  const dx = (e.clientX - drag.x) * drag.scale;
-  const dy = (e.clientY - drag.y) * drag.scale;
-  drag.x = e.clientX; drag.y = e.clientY;
-  const { dw, dh } = R.videoRect;
-  if (dw > W) V.panX = clamp(V.panX + (2 * dx) / (dw - W), -1, 1);
-  if (dh > TOP) V.panY = clamp(V.panY + (2 * dy) / (dh - TOP), -1, 1);
-  if (!playing && !exporting) renderAt(scrubT);
-});
-const endDrag = () => { drag = null; };
-cv.addEventListener('pointerup', endDrag);
-cv.addEventListener('pointercancel', endDrag);
-cv.addEventListener('wheel', (e) => {
-  if (!V.ready) return;
-  const r = cv.getBoundingClientRect();
-  if ((e.clientY - r.top) / r.height * 1920 > TOP) return;
-  e.preventDefault();
-  V.zoom = clamp(V.zoom * (e.deltaY > 0 ? 0.96 : 1.04), 1, 3);
-  $('vZoom').value = V.zoom;
-  renderStatic();
-}, { passive: false });
 
 // ---------- typing recorder ----------
 const recorder = new TypingRecorder($('recArea'), (sec) => {
@@ -472,21 +313,21 @@ function renderRecSummary() {
   $('recStart').textContent = 'Yeniden kaydet';
 }
 
-// ---------- settings binding ----------
+// ---------- settings ----------
 function syncInputs() {
-  $('day').value = S.day;
+  $('day').value = num4(S.day);
   $('brandName').textContent = S.account || 'cihan.log';
   $('account').value = S.account;
   $('docTitle').value = S.docTitle;
-  $('docTitle').placeholder = `otomatik: Gün ${S.day} · ${S.account}`;
+  $('docTitle').placeholder = `otomatik: ${tag(S.day)} · ${S.account}`;
   $('otherTabs').value = S.otherTabs;
-  $('otherTabs').placeholder = 'otomatik: önceki iki gün';
+  $('otherTabs').placeholder = 'otomatik: önceki iki kayıt';
   $('tabColor').value = S.tabColor;
+  $('topColor').value = S.topColor;
   $('font').value = S.font;
   $('fontSize').value = S.fontSize;
   $('sound').value = S.sound;
   $('keyVol').value = S.keyVol;
-  $('vVol').value = S.vVol;
   $('total').value = S.total;
   $('tail').value = S.tail;
   $('typos').value = S.typos;
@@ -494,37 +335,46 @@ function syncInputs() {
   $('hlText').value = S.hl;
   $('autoDay').checked = !!S.autoDay;
   $('pasteText').value = S.pasteText;
+  updateHint();
   setMode(S.mode, true);
 }
 
 function bind(id, key, { num = false, check = false, rebuildOn = true } = {}) {
   const el = $(id);
-  const ev = (el.type === 'range' || el.tagName === 'TEXTAREA' || el.type === 'text' || !el.type || el.type === 'color') ? 'input' : 'change';
-  el.addEventListener(ev, () => {
+  const live = el.type === 'range' || el.tagName === 'TEXTAREA' || el.type === 'text' || el.type === 'color' || el.type === 'number';
+  el.addEventListener(live ? 'input' : 'change', () => {
+    if (el.type === 'number' && el.value === '') return;
     S[key] = check ? el.checked : num ? +el.value : el.value;
     save();
     if (id === 'typos') $('typosOut').textContent = el.value;
-    if (id === 'account' || id === 'day') { $('brandName').textContent = S.account || 'cihan.log'; $('docTitle').placeholder = `otomatik: Gün ${S.day} · ${S.account}`; }
+    if (id === 'account') { $('brandName').textContent = S.account || 'cihan.log'; $('docTitle').placeholder = `otomatik: ${tag(S.day)} · ${S.account}`; }
+    if (id === 'topColor') updateHint();
     if (rebuildOn) rebuildSoon(); else renderStatic();
   });
-  if (el.type === 'number') el.addEventListener('input', () => { if (el.value !== '') { S[key] = +el.value; save(); rebuildSoon(); } });
 }
-bind('day', 'day', { num: true });
 bind('account', 'account', { rebuildOn: false });
 bind('docTitle', 'docTitle', { rebuildOn: false });
 bind('otherTabs', 'otherTabs', { rebuildOn: false });
 bind('tabColor', 'tabColor', { rebuildOn: false });
+bind('topColor', 'topColor', { rebuildOn: false });
 bind('font', 'font', { rebuildOn: false });
 bind('fontSize', 'fontSize', { rebuildOn: false });
 bind('sound', 'sound', { rebuildOn: false });
 bind('keyVol', 'keyVol', { num: true, rebuildOn: false });
-bind('vVol', 'vVol', { num: true, rebuildOn: false });
 bind('total', 'total', { num: true });
 bind('tail', 'tail', { num: true });
 bind('typos', 'typos', { num: true });
 bind('hlText', 'hl');
 bind('autoDay', 'autoDay', { check: true, rebuildOn: false });
 bind('pasteText', 'pasteText');
+
+// record number: digits only, shown as 0001
+$('day').addEventListener('input', (e) => {
+  const d = e.target.value.replace(/\D/g, '').slice(0, 6);
+  if (d !== e.target.value) e.target.value = d;
+  if (d) { S.day = Math.max(1, parseInt(d, 10)); save(); $('docTitle').placeholder = `otomatik: ${tag(S.day)} · ${S.account}`; renderStatic(); }
+});
+$('day').addEventListener('blur', (e) => { e.target.value = num4(S.day); });
 
 function setMode(m, quiet) {
   S.mode = m;
@@ -543,9 +393,6 @@ $('playBtn').addEventListener('click', () => (playing ? stopPreview() : startPre
 $('scrub').addEventListener('input', (e) => { if (playing) stopPreview(); scrubT = +e.target.value; renderStatic(); });
 $('exportBtn').addEventListener('click', exportVideo);
 $('cancelBtn').addEventListener('click', () => { if (exporting) exporting.cancel = true; });
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && exporting) $('progLbl').textContent = 'Uygulamadan çıkıldı, kayıt bozulmuş olabilir.';
-});
 
 // ---------- start ----------
 async function init() {
@@ -563,5 +410,6 @@ window.__studio = {
   renderAt: (t) => { R.lastT = null; TL.player.reset(); renderAt(t); },
   get state() { return S; },
   get timeline() { return TL; },
+  encoderPlan,
   rebuild,
 };
