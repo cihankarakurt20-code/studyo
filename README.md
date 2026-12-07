@@ -38,10 +38,13 @@ Metinden bir cümleyi bu alana yapıştırın. Yazı bitince o cümle sarıyla v
 
 ### 2. Görünüm ve ses
 - **Klavye sesi:** Varsayılan **MacBook**. Diğer seçenekler: *Apple klavye (makas)*, üç mekanik klavye ve *Kapalı*. Hepsi gerçek kayıt. **Dinle** ile deneyin.
+- **Klavye ses düzeyi:** %0–100. Kulağın duyduğu şekilde ayarlanır: %10–20 arası çok kısık, %40 varsayılan, %100 en yüksek.
 - **Hesap adı / Belge adı:** Sekmede görünen ad. Boş bırakırsanız "#0012 · cihan.log" gibi otomatik olur.
 - **Diğer sekmeler:** Boş bırakırsanız önceki iki kaydın sekmeleri görünür.
-- **Göster:** Belgenin üstündeki **sekmeler** ve **araç çubuğu** (yakınlaştırma, Normal text, yazı tipi, boyut, B I U, listeler). İkisi de varsayılan olarak açık, ayrı ayrı kapatılabilir.
-- **Sekme rengi, video alanı rengi** (varsayılan siyah), **yazı tipi** (Times, Arial, Daktilo), **yazı boyu.** Araç çubuğundaki yazı tipi ve boyut da bu seçime göre değişir.
+- **Göster:** Belgenin üstündeki **sekmeler**, **araç çubuğu** (yakınlaştırma, Normal text, yazı tipi, boyut, B I U, listeler) ve metin alanının üst köşelerindeki **kenar çizgileri**. Hepsi varsayılan olarak açık, ayrı ayrı kapatılabilir.
+- **Yazı tipi:** Times, Georgia (Gelasio), Georgia koyu (Gelasio), Arial, Daktilo. Gelasio, Georgia'yla aynı ölçülerde tasarlanmış açık lisanslı bir yazı tipidir; Georgia'nın kendisi ücretli olduğu için uygulamaya konamaz.
+- **Yazı boyu:** Punto olarak (8–24). 13 punto varsayılan. Araç çubuğundaki yazı tipi ve punto da bu seçime göre değişir.
+- **Sekme rengi, video alanı rengi** (varsayılan siyah).
 
 ### 3. Süre
 - **Video süresi:** Varsayılan 45 sn.
@@ -91,4 +94,4 @@ icons/                ana ekran simgeleri
   - Apple klavye: Silvacine (CC0). İkisi de [keymesh](https://github.com/MaedaArthur/keymesh) paketlerinden.
   - Mekanik sesler: [Mechvibes](https://github.com/hainguyents13/mechvibes) (MIT).
 - MP4 kutusu: [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (MIT, `js/vendor/LICENSE-mp4-muxer.txt`).
-- Yazı tipleri: Tinos, Arimo, Cousine ve Inter. SIL Open Font License 1.1, bkz. `fonts/LICENSE-*.txt`.
+- Yazı tipleri: Tinos, Arimo, Cousine, Gelasio ve Inter. SIL Open Font License 1.1, bkz. `fonts/LICENSE-*.txt`.

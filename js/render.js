@@ -1,5 +1,5 @@
 // Draws one frame: top video, tab strip, document page with text, caret and highlight.
-import { W, H, TOP, TABS_H, TOOL_H, TEXT_LEFT, TEXT_W, PAD_TOP, PAD_BOTTOM, SIZES, Layouter } from './layout.js';
+import { W, H, TOP, TABS_H, TOOL_H, TEXT_LEFT, TEXT_W, PAD_TOP, PAD_BOTTOM, CORNER, fontSpec, pxForPt, Layouter } from './layout.js';
 import { drawToolbar } from './toolbar.js';
 
 const PAGE_BG = '#FDFAFE';
@@ -25,7 +25,7 @@ export class Renderer {
     c.fillRect(0, pageTop, W, H - pageTop);
     this.drawPage(t, st, o, pageTop);
     c.restore();
-    if (showTool) drawToolbar(c, toolY, { font: o.font, size: o.size, bg: PAGE_BG });
+    if (showTool) drawToolbar(c, toolY, { font: o.font, pt: o.pt, bg: PAGE_BG });
     if (showTabs) this.drawTabs(o.tabs);
     this.drawTop(o);
   }
@@ -33,15 +33,18 @@ export class Renderer {
   // ---------- page ----------
   drawPage(t, st, o, PAGE_TOP) {
     const c = this.ctx;
-    const { px, lh } = SIZES[o.size] || SIZES.m;
-    const font = `400 ${px}px "${o.font}", serif`;
+    const px = pxForPt(o.pt);
+    const lh = Math.round(px * 1.35);
+    const { family, weight } = fontSpec(o.font);
+    const font = `${weight} ${px}px "${family}", serif`;
+    const padTop = PAD_TOP + (o.corners ? CORNER + 8 : 0);
     this.lay.setFont(font);
     const text = st.text;
     const lines = this.lay.layout(text, TEXT_W);
     const li = this.lay.lineOf(lines, st.caret);
 
     // keep the caret line in view, like the editor scrolling while typing
-    const visible = H - PAGE_TOP - PAD_TOP - PAD_BOTTOM;
+    const visible = H - PAGE_TOP - padTop - PAD_BOTTOM;
     const caretBottom = (li + 1) * lh;
     const target = Math.max(0, caretBottom + lh - visible);
     if (this.lastT === null || t < this.lastT || t - this.lastT > 0.3) this.scroll = target;
@@ -52,10 +55,22 @@ export class Renderer {
     c.beginPath();
     c.rect(0, PAGE_TOP, W, H - PAGE_TOP);
     c.clip();
-    c.translate(0, PAGE_TOP + PAD_TOP - this.scroll);
+    c.translate(0, PAGE_TOP + padTop - this.scroll);
 
     const boxTop = (i) => i * lh + (lh - px * 1.22) / 2;
     const base = (i) => i * lh + lh / 2 + px * 0.34;
+
+    // L-shaped text-boundary marks at the top corners of the text area (they scroll with the page)
+    if (o.corners) {
+      const y0 = boxTop(0) - 6;
+      const xl = TEXT_LEFT - 4, xr = TEXT_LEFT + TEXT_W + 4;
+      c.strokeStyle = '#B7B5BA';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(xl, y0 - CORNER); c.lineTo(xl, y0); c.lineTo(xl - CORNER, y0);
+      c.moveTo(xr, y0 - CORNER); c.lineTo(xr, y0); c.lineTo(xr + CORNER, y0);
+      c.stroke();
+    }
 
     // highlight (drawn behind text)
     if (o.highlight && o.highlight.progress > 0) {
@@ -77,7 +92,7 @@ export class Renderer {
     c.textBaseline = 'alphabetic';
     c.font = font;
     const first = Math.max(0, Math.floor(this.scroll / lh) - 1);
-    const last = Math.min(lines.length - 1, Math.ceil((this.scroll + visible + PAD_BOTTOM + PAD_TOP) / lh) + 1);
+    const last = Math.min(lines.length - 1, Math.ceil((this.scroll + visible + PAD_BOTTOM + padTop) / lh) + 1);
     for (let i = first; i <= last; i++) {
       const ln = lines[i];
       if (ln.end > ln.start) c.fillText(text.slice(ln.start, ln.end), TEXT_LEFT, base(i));

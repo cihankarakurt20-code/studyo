@@ -12,11 +12,24 @@ export const TEXT_W = 820;
 export const PAD_TOP = 34;
 export const PAD_BOTTOM = 70;
 
-export const SIZES = {
-  s: { px: 26, lh: 36 },
-  m: { px: 29.6, lh: 40 },
-  l: { px: 34, lh: 46 },
+export const CORNER = 38;        // length of the corner marks
+
+// Font size in points, as in a word processor. 13 pt matches the reference look (29.6 px on the 1080 px frame).
+export const PX_PER_PT = 29.6 / 13;
+export const pxForPt = (pt) => Math.max(6, Math.min(40, +pt || 13)) * PX_PER_PT;
+
+// Font choices: "Family" or "Family:weight"
+export const FONTS = {
+  'Tinos': 'Times',
+  'Arimo': 'Arial',
+  'Cousine': 'Daktilo',
+  'Gelasio': 'Georgia (Gelasio)',
+  'Gelasio:600': 'Georgia koyu (Gelasio)',
 };
+export function fontSpec(v) {
+  const [family, w] = String(v || 'Tinos').split(':');
+  return { family, weight: w ? +w : 400 };
+}
 
 export class Layouter {
   constructor(ctx) {

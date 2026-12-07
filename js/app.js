@@ -1,4 +1,5 @@
 import { Renderer } from './render.js';
+import { fontSpec } from './layout.js';
 import { normalizeText, buildPasteEvents, buildRecordedEvents, finalText, findHighlight, Player } from './timeline.js';
 import { audioCtx, loadPack, scheduleKeys, stopAll, demo, masterBus } from './audio.js';
 import { encoderPlan, exportWithEncoders, exportWithRecorder, recorderAvailable } from './exporter.js';
@@ -10,9 +11,9 @@ const START = 0.8;
 
 const DEFAULTS = {
   day: 1, account: 'cihan.log', docTitle: '', otherTabs: '', tabColor: '#c2e5ef', topColor: '#000000',
-  font: 'Tinos', fontSize: 'm', sound: 'macbook', keyVol: 0.8, showTabs: true, showToolbar: true,
+  font: 'Tinos', fontPt: 13, sound: 'macbook', keyVolPct: 40, showTabs: true, showToolbar: true, corners: true,
   total: 45, tail: 4, typos: 2, seed: 7, mode: 'paste', hl: '', autoDay: true,
-  pasteText: '', rec: null, v: 2,
+  pasteText: '', rec: null, v: 3,
 };
 
 const SAMPLE = `Bugün fark ettim ki
@@ -28,7 +29,14 @@ function loadState() {
   let s;
   try { s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; }
   catch (_) { s = { ...DEFAULTS }; }
-  if (!s.v || s.v < 2) { s.sound = 'macbook'; s.v = 2; }   // switch older setups to the MacBook sound
+  if (!s.v || s.v < 2) s.sound = 'macbook';            // older setups: MacBook sound
+  if (!s.v || s.v < 3) {                                 // older setups: point sizes, new volume scale
+    s.fontPt = { s: 11, m: 13, l: 15 }[s.fontSize] || 13;
+    s.keyVolPct = 40;
+    s.corners = true;
+    delete s.fontSize; delete s.keyVol;
+  }
+  s.v = 3;
   return s;
 }
 function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (_) {} }
@@ -45,6 +53,8 @@ const fmt = (n, d = 1) => Number(n).toFixed(d).replace('.', ',');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const num4 = (n) => String(Math.max(0, Math.floor(+n || 0))).padStart(4, '0');
 const tag = (n) => `#${num4(n)}`;
+// volume slider is 0–100 %, squared so the low end gets really quiet (5 % ≈ −46 dB)
+const keyGain = () => 1.6 * Math.pow(clamp(+S.keyVolPct || 0, 0, 100) / 100, 2);
 
 function tabs() {
   const active = S.docTitle.trim() || `${tag(S.day)} · ${S.account}`;
@@ -56,7 +66,7 @@ function tabs() {
 
 function frameOpts(t) {
   const hl = TL && TL.range ? { range: TL.range, progress: (t - (TL.end + 0.35)) / 0.6 } : null;
-  return { font: S.font, size: S.fontSize, tabs: tabs(), highlight: hl, topColor: S.topColor, showTabs: !!S.showTabs, showToolbar: !!S.showToolbar };
+  return { font: S.font, pt: +S.fontPt || 13, tabs: tabs(), highlight: hl, topColor: S.topColor, showTabs: !!S.showTabs, showToolbar: !!S.showToolbar, corners: !!S.corners };
 }
 
 function renderAt(t) {
@@ -127,7 +137,7 @@ async function startPreview() {
   const master = masterBus(c.destination);
   const from = scrubT >= TL.total - 0.05 ? 0 : scrubT;
   const when0 = c.currentTime + 0.06 - from;
-  const srcs = scheduleKeys(pack, TL.events, { when0, fromT: from, volume: +S.keyVol, dest: master.input });
+  const srcs = scheduleKeys(pack, TL.events, { when0, fromT: from, volume: keyGain(), dest: master.input });
   playing = { when0, srcs, master };
   $('playBtn').textContent = '❚❚';
   R.lastT = null;
@@ -181,7 +191,7 @@ async function exportVideo() {
   setBusy(true);
   const pack = await loadPack(S.sound).catch(() => null);
   const job = {
-    canvas: cv, draw: (t) => renderAt(t), total: TL.total, pack, events: TL.events, volume: +S.keyVol,
+    canvas: cv, draw: (t) => renderAt(t), total: TL.total, pack, events: TL.events, volume: keyGain(),
     onProgress: (p) => {
       $('progBar').style.width = `${clamp(p, 0, 1) * 100}%`;
       $('progLbl').textContent = `Hazırlanıyor… %${Math.round(clamp(p, 0, 1) * 100)}`;
@@ -276,7 +286,9 @@ const recorder = new TypingRecorder($('recArea'), (sec) => {
   $('recTime').textContent = sec > 0 ? `Kayıt ${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')} · ${n} karakter` : 'Yazmaya başlayınca kayıt başlar';
 });
 $('recStart').addEventListener('click', () => {
-  $('recArea').style.fontFamily = `"${S.font}", serif`;
+  const fs = fontSpec(S.font);
+  $('recArea').style.fontFamily = `"${fs.family}", serif`;
+  $('recArea').style.fontWeight = fs.weight;
   $('recOverlay').hidden = false;
   document.body.style.overflow = 'hidden';
   keepAwake(true);
@@ -325,9 +337,10 @@ function syncInputs() {
   $('tabColor').value = S.tabColor;
   $('topColor').value = S.topColor;
   $('font').value = S.font;
-  $('fontSize').value = S.fontSize;
+  $('fontPt').value = S.fontPt;
   $('sound').value = S.sound;
-  $('keyVol').value = S.keyVol;
+  $('keyVolPct').value = S.keyVolPct;
+  $('keyVolOut').textContent = `%${S.keyVolPct}`;
   $('total').value = S.total;
   $('tail').value = S.tail;
   $('typos').value = S.typos;
@@ -336,6 +349,7 @@ function syncInputs() {
   $('autoDay').checked = !!S.autoDay;
   $('showTabs').checked = !!S.showTabs;
   $('showToolbar').checked = !!S.showToolbar;
+  $('corners').checked = !!S.corners;
   $('pasteText').value = S.pasteText;
   updateHint();
   setMode(S.mode, true);
@@ -349,6 +363,7 @@ function bind(id, key, { num = false, check = false, rebuildOn = true } = {}) {
     S[key] = check ? el.checked : num ? +el.value : el.value;
     save();
     if (id === 'typos') $('typosOut').textContent = el.value;
+    if (id === 'keyVolPct') $('keyVolOut').textContent = `%${el.value}`;
     if (id === 'account') { $('brandName').textContent = S.account || 'cihan.log'; $('docTitle').placeholder = `otomatik: ${tag(S.day)} · ${S.account}`; }
     if (id === 'topColor') updateHint();
     if (rebuildOn) rebuildSoon(); else renderStatic();
@@ -360,9 +375,9 @@ bind('otherTabs', 'otherTabs', { rebuildOn: false });
 bind('tabColor', 'tabColor', { rebuildOn: false });
 bind('topColor', 'topColor', { rebuildOn: false });
 bind('font', 'font', { rebuildOn: false });
-bind('fontSize', 'fontSize', { rebuildOn: false });
+bind('fontPt', 'fontPt', { num: true, rebuildOn: false });
 bind('sound', 'sound', { rebuildOn: false });
-bind('keyVol', 'keyVol', { num: true, rebuildOn: false });
+bind('keyVolPct', 'keyVolPct', { num: true, rebuildOn: false });
 bind('total', 'total', { num: true });
 bind('tail', 'tail', { num: true });
 bind('typos', 'typos', { num: true });
@@ -370,6 +385,7 @@ bind('hlText', 'hl');
 bind('autoDay', 'autoDay', { check: true, rebuildOn: false });
 bind('showTabs', 'showTabs', { check: true, rebuildOn: false });
 bind('showToolbar', 'showToolbar', { check: true, rebuildOn: false });
+bind('corners', 'corners', { check: true, rebuildOn: false });
 bind('pasteText', 'pasteText');
 
 // record number: digits only, shown as 0001
@@ -392,7 +408,7 @@ document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('cl
 
 $('reshuffle').addEventListener('click', () => { S.seed = (Math.random() * 1e9) | 0; save(); rebuild(); });
 $('sample').addEventListener('click', () => { S.pasteText = SAMPLE; $('pasteText').value = SAMPLE; save(); rebuild(); });
-$('soundTest').addEventListener('click', () => { audioCtx().resume(); demo(S.sound, +S.keyVol); });
+$('soundTest').addEventListener('click', () => { audioCtx().resume(); demo(S.sound, keyGain()); });
 $('playBtn').addEventListener('click', () => (playing ? stopPreview() : startPreview()));
 $('scrub').addEventListener('input', (e) => { if (playing) stopPreview(); scrubT = +e.target.value; renderStatic(); });
 $('exportBtn').addEventListener('click', exportVideo);
@@ -401,7 +417,8 @@ $('cancelBtn').addEventListener('click', () => { if (exporting) exporting.cancel
 // ---------- start ----------
 async function init() {
   syncInputs();
-  const loads = ['Tinos', 'Arimo', 'Cousine'].map(f => document.fonts.load(`400 30px "${f}"`, 'Ağış'));
+  const loads = ['Tinos', 'Arimo', 'Cousine', 'Gelasio'].map(f => document.fonts.load(`400 30px "${f}"`, 'Ağış015'));
+  loads.push(document.fonts.load('600 30px "Gelasio"', 'Ağış015'));
   loads.push(document.fonts.load('500 19px "Inter"', 'Ağış'), document.fonts.load('400 17px "Inter"', 'Normal'), document.fonts.load('700 19px "Arimo"', 'B'));
   try { await Promise.all(loads); } catch (_) {}
   rebuild();

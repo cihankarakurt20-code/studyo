@@ -74,10 +74,11 @@
           <option value="off">Kapalı</option>
         </select>
         <button id="soundTest" class="ghost small">Dinle</button></div>
-      <div class="row"><span>Klavye ses düzeyi</span><input id="keyVol" type="range" min="0" max="1.5" step="0.01"></div>
+      <div class="row"><span>Klavye ses düzeyi</span><input id="keyVolPct" type="range" min="0" max="100" step="1"><output id="keyVolOut">%40</output></div>
       <div class="row"><span>Göster</span><span class="checks">
         <label class="check"><input id="showTabs" type="checkbox"> Sekmeler</label>
-        <label class="check"><input id="showToolbar" type="checkbox"> Araç çubuğu</label></span></div>
+        <label class="check"><input id="showToolbar" type="checkbox"> Araç çubuğu</label>
+        <label class="check"><input id="corners" type="checkbox"> Kenar çizgileri</label></span></div>
       <label class="field"><span>Hesap adı</span><input id="account" autocomplete="off"></label>
       <label class="field"><span>Belge adı</span><input id="docTitle" autocomplete="off"></label>
       <label class="field"><span>Diğer sekmeler <em>her satıra bir tane</em></span>
@@ -85,9 +86,14 @@
       <div class="row"><span>Sekme rengi</span><input id="tabColor" type="color"></div>
       <div class="row"><span>Video alanı rengi</span><input id="topColor" type="color"></div>
       <div class="row"><span>Yazı tipi</span>
-        <select id="font"><option value="Tinos">Times</option><option value="Arimo">Arial</option><option value="Cousine">Daktilo</option></select></div>
-      <div class="row"><span>Yazı boyu</span>
-        <select id="fontSize"><option value="s">Küçük</option><option value="m">Orta</option><option value="l">Büyük</option></select></div>
+        <select id="font">
+          <option value="Tinos">Times</option>
+          <option value="Gelasio">Georgia (Gelasio)</option>
+          <option value="Gelasio:600">Georgia koyu (Gelasio)</option>
+          <option value="Arimo">Arial</option>
+          <option value="Cousine">Daktilo</option>
+        </select></div>
+      <div class="row"><span>Yazı boyu</span><span class="num"><input id="fontPt" type="number" min="8" max="24" step="0.5" inputmode="decimal"> punto</span></div>
     </details>
 
     <details class="card">

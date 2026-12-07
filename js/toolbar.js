@@ -6,8 +6,7 @@ const INK = '#444746';
 const PILL = '#EDF2FA';
 const SEP = '#C4C7C5';
 
-const FONT_LABEL = { Tinos: 'Times ...', Arimo: 'Arial', Cousine: 'Courier ...' };
-const SIZE_LABEL = { s: '11', m: '13', l: '15' };
+const FONT_LABEL = { Tinos: 'Times ...', Arimo: 'Arial', Cousine: 'Courier ...', Gelasio: 'Gelasio' };
 
 function rr(c, x, y, w, h, r) {
   c.beginPath();
@@ -111,7 +110,7 @@ const ICONS = {
   },
 };
 
-export function drawToolbar(c, y, { font, size, bg }) {
+export function drawToolbar(c, y, { font, pt, bg }) {
   c.save();
   c.fillStyle = bg;
   c.fillRect(0, y, W, TOOL_H);
@@ -146,11 +145,11 @@ export function drawToolbar(c, y, { font, size, bg }) {
   sep();
   text('Normal text'); drop(10);
   sep();
-  text(FONT_LABEL[font] || 'Times ...'); drop(10);
+  text(FONT_LABEL[String(font).split(':')[0]] || 'Times ...'); drop(10);
   sep();
   icon('minus', 10);
   c.font = '400 17px "Inter", sans-serif';
-  const label = SIZE_LABEL[size] || '13';
+  const label = String(+pt || 13).replace('.', ',');
   c.lineWidth = 1.4;
   rr(c, x, cy - 15, 36, 30, 5); c.stroke();
   c.lineWidth = 2;
