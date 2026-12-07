@@ -10,7 +10,14 @@ Adres: **https://cihankarakurt20-code.github.io/studyo/**
 
 ## Günlük akış
 
-1. Uygulamada metni yazın ya da yapıştırın, **Videoyu oluştur**'a basın.
+1. Uygulamada metni yazın ya da yapıştırın. İlk iki satır yer/tarih ve başlık olsun, örneğin:
+   ```
+   İSTANBUL, 7 ARALIK
+   #0012 – Buğudaki ev
+
+   Metnin kendisi…
+   ```
+   Bu iki satır videonun başında 3 saniye sabit durur, metin sonra yazılmaya başlar. **Videoyu oluştur**'a basın.
 2. **Fotoğraflara kaydet** ile videoyu galeriye kaydedin.
 3. Edits'te:
    - Yeni proje açın, bu videoyu ekleyin.
@@ -47,6 +54,8 @@ Metinden bir cümleyi bu alana yapıştırın. Yazı bitince o cümle sarıyla v
 - **Sekme rengi, video alanı rengi** (varsayılan siyah).
 
 ### 3. Süre
+- **Baştan yazılı satır:** Metnin ilk kaç satırının video başladığında sayfada hazır duracağı. Varsayılan 2: yer ve tarih, numara ve başlık. 0 yaparsanız her şey yazılarak gelir.
+- **Yazı başlamadan önce:** Bu satırların kaç saniye sabit kalacağı (varsayılan 3 sn). Metin bu süre bitince yazılmaya başlar. Kayıt modunda başlığı yazarken geçen süre atlanır, başlık en baştan hazır görünür.
 - **Video süresi:** Varsayılan 45 sn.
 - **Yazı bittikten sonra:** Yazı bittikten sonra imlecin kaç saniye yanıp söneceği (varsayılan 4 sn). Bu sürede sarı cümle belirir.
 

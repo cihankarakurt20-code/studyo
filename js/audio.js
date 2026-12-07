@@ -69,7 +69,7 @@ export function scheduleKeys(pack, events, { when0, fromT = 0, volume = 0.8, des
   const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
   let lastT = -1, last = '';
   for (const e of events) {
-    if (e.t < fromT) continue;
+    if (e.t < fromT || e.q) continue;        // q: text already on the page, no key press
     if (e.t - lastT < 0.028) continue;     // too close to sound like separate presses
     const name = keyName(e, r, last);
     last = name;

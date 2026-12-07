@@ -79,14 +79,26 @@ function scaleEvents(raw, start, end) {
   return raw.map(({ d, ...e }) => { t += d * k; e.t = t; return e; });
 }
 
-export function buildPasteEvents(text, { seed = 1, typos = 2, start = 0.8, end = 41 } = {}) {
+// The first `n` lines are on the page from the first frame (place, date, title); the rest is typed.
+export function splitHead(text, n) {
+  if (!n || n < 1) return { head: '', body: text };
+  let idx = -1;
+  for (let i = 0; i < n; i++) {
+    idx = text.indexOf('\n', idx + 1);
+    if (idx < 0) return { head: '', body: text };   // not enough lines: type everything
+  }
+  return { head: text.slice(0, idx), body: text.slice(idx) };
+}
+
+export function buildPasteEvents(text, { seed = 1, typos = 2, start = 0.8, end = 41, headLines = 0 } = {}) {
+  const { head, body } = splitHead(text, headLines);
   const r = rng(seed);
   const raw = [];
-  const typoAt = pickTypos(text, typos, r);
-  let prev = '';
-  let pos = 0;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
+  const typoAt = pickTypos(body, typos, r);
+  let prev = head ? head[head.length - 1] : '';
+  let pos = head.length;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
     let d = lognorm(r, 0.45);
     if (ch === ' ') d *= 1.15;
     if (prev === ',' || prev === ';') d += 2.2;
@@ -99,7 +111,7 @@ export function buildPasteEvents(text, { seed = 1, typos = 2, start = 0.8, end =
       raw.push({ d, k: 'i', p: pos, s: ty.wrong });
       let p2 = pos + 1;
       for (let x = 1; x <= ty.extra; x++) {
-        raw.push({ d: lognorm(r, 0.3), k: 'i', p: p2, s: text[i + x] });
+        raw.push({ d: lognorm(r, 0.3), k: 'i', p: p2, s: body[i + x] });
         p2++;
       }
       let first = true;
@@ -114,12 +126,15 @@ export function buildPasteEvents(text, { seed = 1, typos = 2, start = 0.8, end =
     pos++;
     prev = ch;
   }
-  return scaleEvents(raw, start, end);
+  if (raw.length) raw[0].d = 0.0001;          // first key lands right when the opening hold ends
+  const events = raw.length ? scaleEvents(raw, start, end) : [];
+  if (head) events.unshift({ t: 0, k: 'i', p: 0, s: head, q: true });
+  return events;
 }
 
 // ops recorded in the editor: [{t (s), p, n, s}]
-export function buildRecordedEvents(ops, { start = 0.8, end = 41, maxGap = 1.4 } = {}) {
-  const atoms = [];
+export function buildRecordedEvents(ops, { start = 0.8, end = 41, maxGap = 1.4, headLines = 0 } = {}) {
+  let atoms = [];
   for (const op of ops) {
     if (op.n > 0) atoms.push({ to: op.t, k: 'd', p: op.p, n: op.n });
     if (op.s) {
@@ -132,20 +147,37 @@ export function buildRecordedEvents(ops, { start = 0.8, end = 41, maxGap = 1.4 }
     }
   }
   if (!atoms.length) return [];
+
+  // the opening lines: everything up to the moment they were complete shows at once
+  let opening = null;
+  if (headLines > 0) {
+    const { head } = splitHead(finalText(atoms), headLines);
+    if (head) {
+      let txt = '';
+      for (let k = 0; k < atoms.length; k++) {
+        txt = apply(txt, atoms[k]);
+        if (txt.startsWith(head)) { opening = txt; atoms = atoms.slice(k + 1); break; }
+      }
+    }
+  }
+
   const raw = atoms.map((a, i) => {
     const g = i === 0 ? 0 : Math.max(0, a.to - atoms[i - 1].to);
     const { to, ...e } = a;
     return { d: Math.min(g, maxGap) + 0.0001, ...e };
   });
-  return scaleEvents(raw, start, end);
+  const events = raw.length ? scaleEvents(raw, start, end) : [];
+  if (opening) events.unshift({ t: 0, k: 'i', p: 0, s: opening, q: true });
+  return events;
+}
+
+function apply(t, e) {
+  return e.k === 'i' ? t.slice(0, e.p) + e.s + t.slice(e.p) : t.slice(0, e.p) + t.slice(e.p + e.n);
 }
 
 export function finalText(events) {
   let t = '';
-  for (const e of events) {
-    if (e.k === 'i') t = t.slice(0, e.p) + e.s + t.slice(e.p);
-    else t = t.slice(0, e.p) + t.slice(e.p + e.n);
-  }
+  for (const e of events) t = apply(t, e);
   return t;
 }
 

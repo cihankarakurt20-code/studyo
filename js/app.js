@@ -12,17 +12,22 @@ const START = 0.8;
 const DEFAULTS = {
   day: 1, account: 'cihan.log', docTitle: '', otherTabs: '', tabColor: '#c2e5ef', topColor: '#000000',
   font: 'Tinos', fontPt: 13, sound: 'macbook', keyVolPct: 40, showTabs: true, showToolbar: true, corners: true,
-  total: 45, tail: 4, typos: 2, seed: 7, mode: 'paste', hl: '', autoDay: true,
+  total: 45, tail: 4, hold: 3, headLines: 2, typos: 2, seed: 7, mode: 'paste', hl: '', autoDay: true,
   pasteText: '', rec: null, v: 3,
 };
 
-const SAMPLE = `Bugün fark ettim ki
+const MONTHS = ['OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN', 'TEMMUZ', 'AĞUSTOS', 'EYLÜL', 'EKİM', 'KASIM', 'ARALIK'];
+const sampleText = () => {
+  const d = new Date();
+  return `İSTANBUL, ${d.getDate()} ${MONTHS[d.getMonth()]}
+${tag(S.day)} – Buğudaki ev
 
 Otobüste yanımda oturan çocuk camdaki buğuya bir ev çizdi. Bacası, kapısı, iki penceresi vardı. Sonra durağa gelmeden silip yenisini çizdi. Hiç acelesi yoktu.
 
 Ben aynı yolculukta üç mesaja cevap yazdım, ikisini sildim. Ne çizdiğimi hatırlamıyorum.
 
 Belki de mesele bitirmek değil, çizmeye devam etmek.`;
+};
 
 let S = loadState();
 function loadState() {
@@ -85,14 +90,16 @@ function rebuild() {
   const total = clamp(+S.total || 45, 10, 180);
   const tail = clamp(+S.tail || 4, 1, 15);
   const end = Math.max(START + 1, total - tail);
+  const headLines = clamp(Math.floor(+S.headLines || 0), 0, 9);
+  const start = clamp(+S.hold || 0, START, end - 1);
   let events = [];
   let chars = 0;
   if (S.mode === 'paste') {
     const txt = normalizeText(S.pasteText);
     chars = txt.length;
-    if (txt) events = buildPasteEvents(txt, { seed: S.seed, typos: +S.typos, start: START, end });
+    if (txt) events = buildPasteEvents(txt, { seed: S.seed, typos: +S.typos, start, end, headLines });
   } else if (S.rec && S.rec.ops && S.rec.ops.length) {
-    events = buildRecordedEvents(S.rec.ops, { start: START, end });
+    events = buildRecordedEvents(S.rec.ops, { start, end, headLines });
   }
   const fin = finalText(events);
   if (S.mode === 'record') chars = fin.length;
@@ -104,10 +111,15 @@ function rebuild() {
   if (scrubT > total) scrubT = total;
   $('scrub').value = scrubT;
 
-  const cps = chars / Math.max(0.1, end - START);
-  let info = `Yazı ${fmt(START)} ile ${fmt(end)}. saniye arasında akar, sonra ${fmt(tail)} sn imleç yanıp söner.`;
-  if (chars) info += ` Saniyede yaklaşık ${Math.round(cps)} harf.`;
-  if (S.mode === 'record' && S.rec && S.rec.seconds) info += ` Kaydınız yaklaşık ${fmt(S.rec.seconds / (end - START))} kat hızlanacak.`;
+  const opening = events.length && events[0].q ? events[0].s : '';
+  const typed = Math.max(0, chars - opening.length);
+  const cps = typed / Math.max(0.1, end - start);
+  let info = opening
+    ? `İlk ${headLines} satır baştan sayfada durur ve ${fmt(start)} sn sabit kalır. Metin ${fmt(start)} ile ${fmt(end)}. saniye arasında yazılır, sonra ${fmt(tail)} sn imleç yanıp söner.`
+    : `Yazı ${fmt(start)} ile ${fmt(end)}. saniye arasında akar, sonra ${fmt(tail)} sn imleç yanıp söner.`;
+  if (headLines && !opening && chars) info += ` Metinde ${headLines + 1} satırdan az olduğu için baştan sabit duran satır yok.`;
+  if (typed) info += ` Saniyede yaklaşık ${Math.round(cps)} harf.`;
+  if (S.mode === 'record' && S.rec && S.rec.seconds) info += ` Kaydınız yaklaşık ${fmt(S.rec.seconds / (end - start))} kat hızlanacak.`;
   if (cps > 38) info += ' Bu çok hızlı olabilir: süreyi uzatın ya da metni kısaltın.';
   $('speedInfo').textContent = info;
   $('speedInfo').classList.toggle('warn', cps > 38);
@@ -343,6 +355,8 @@ function syncInputs() {
   $('keyVolOut').textContent = `%${S.keyVolPct}`;
   $('total').value = S.total;
   $('tail').value = S.tail;
+  $('hold').value = S.hold;
+  $('headLines').value = S.headLines;
   $('typos').value = S.typos;
   $('typosOut').textContent = S.typos;
   $('hlText').value = S.hl;
@@ -380,6 +394,8 @@ bind('sound', 'sound', { rebuildOn: false });
 bind('keyVolPct', 'keyVolPct', { num: true, rebuildOn: false });
 bind('total', 'total', { num: true });
 bind('tail', 'tail', { num: true });
+bind('hold', 'hold', { num: true });
+bind('headLines', 'headLines', { num: true });
 bind('typos', 'typos', { num: true });
 bind('hlText', 'hl');
 bind('autoDay', 'autoDay', { check: true, rebuildOn: false });
@@ -407,7 +423,7 @@ function setMode(m, quiet) {
 document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
 $('reshuffle').addEventListener('click', () => { S.seed = (Math.random() * 1e9) | 0; save(); rebuild(); });
-$('sample').addEventListener('click', () => { S.pasteText = SAMPLE; $('pasteText').value = SAMPLE; save(); rebuild(); });
+$('sample').addEventListener('click', () => { S.pasteText = sampleText(); $('pasteText').value = S.pasteText; save(); rebuild(); });
 $('soundTest').addEventListener('click', () => { audioCtx().resume(); demo(S.sound, keyGain()); });
 $('playBtn').addEventListener('click', () => (playing ? stopPreview() : startPreview()));
 $('scrub').addEventListener('input', (e) => { if (playing) stopPreview(); scrubT = +e.target.value; renderStatic(); });
