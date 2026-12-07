@@ -1,7 +1,7 @@
 import { Renderer } from './render.js';
 import { fontSpec } from './layout.js';
 import { normalizeText, buildPasteEvents, buildRecordedEvents, finalText, findHighlight, Player } from './timeline.js';
-import { audioCtx, loadPack, scheduleKeys, stopAll, demo, masterBus } from './audio.js';
+import { audioCtx, loadPack, scheduleKeys, stopAll, demo, masterBus, unlockAudio } from './audio.js';
 import { encoderPlan, exportWithEncoders, exportWithRecorder, recorderAvailable } from './exporter.js';
 import { TypingRecorder } from './recorder.js';
 
@@ -11,7 +11,7 @@ const START = 0.8;
 
 const DEFAULTS = {
   day: 1, account: 'cihan.log', docTitle: '', otherTabs: '', tabColor: '#c2e5ef', topColor: '#000000',
-  font: 'Tinos', fontPt: 13, sound: 'macbook', keyVolPct: 40, showTabs: true, showToolbar: true, corners: true,
+  font: 'Tinos', fontPt: 13, sound: 'macbook', keyVolPct: 40, showTabs: true, showToolbar: true, corners: true, safeBottom: true, reelsGuide: false,
   total: 45, tail: 4, hold: 3, headLines: 2, typos: 2, seed: 7, mode: 'paste', hl: '', autoDay: true,
   pasteText: '', rec: null, v: 3,
 };
@@ -71,7 +71,7 @@ function tabs() {
 
 function frameOpts(t) {
   const hl = TL && TL.range ? { range: TL.range, progress: (t - (TL.end + 0.35)) / 0.6 } : null;
-  return { font: S.font, pt: +S.fontPt || 13, tabs: tabs(), highlight: hl, topColor: S.topColor, showTabs: !!S.showTabs, showToolbar: !!S.showToolbar, corners: !!S.corners };
+  return { font: S.font, pt: +S.fontPt || 13, tabs: tabs(), highlight: hl, topColor: S.topColor, showTabs: !!S.showTabs, showToolbar: !!S.showToolbar, corners: !!S.corners, safeBottom: !!S.safeBottom };
 }
 
 function renderAt(t) {
@@ -142,8 +142,8 @@ function updateTime(t) {
 // ---------- preview ----------
 async function startPreview() {
   if (playing || exporting) return;
+  unlockAudio();                       // inside the tap: lets sound play with the silent switch on
   const c = audioCtx();
-  c.resume();
   const pack = await loadPack(S.sound).catch(() => null);
   await c.resume();
   const master = masterBus(c.destination);
@@ -364,6 +364,8 @@ function syncInputs() {
   $('showTabs').checked = !!S.showTabs;
   $('showToolbar').checked = !!S.showToolbar;
   $('corners').checked = !!S.corners;
+  $('safeBottom').checked = !!S.safeBottom;
+  applyGuide();
   $('pasteText').value = S.pasteText;
   updateHint();
   setMode(S.mode, true);
@@ -378,7 +380,7 @@ function bind(id, key, { num = false, check = false, rebuildOn = true } = {}) {
     save();
     if (id === 'typos') $('typosOut').textContent = el.value;
     if (id === 'keyVolPct') $('keyVolOut').textContent = `%${el.value}`;
-    if (id === 'account') { $('brandName').textContent = S.account || 'cihan.log'; $('docTitle').placeholder = `otomatik: ${tag(S.day)} · ${S.account}`; }
+    if (id === 'account') { $('brandName').textContent = S.account || 'cihan.log'; $('docTitle').placeholder = `otomatik: ${tag(S.day)} · ${S.account}`; applyGuide(); }
     if (id === 'topColor') updateHint();
     if (rebuildOn) rebuildSoon(); else renderStatic();
   });
@@ -402,6 +404,7 @@ bind('autoDay', 'autoDay', { check: true, rebuildOn: false });
 bind('showTabs', 'showTabs', { check: true, rebuildOn: false });
 bind('showToolbar', 'showToolbar', { check: true, rebuildOn: false });
 bind('corners', 'corners', { check: true, rebuildOn: false });
+bind('safeBottom', 'safeBottom', { check: true, rebuildOn: false });
 bind('pasteText', 'pasteText');
 
 // record number: digits only, shown as 0001
@@ -424,11 +427,61 @@ document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('cl
 
 $('reshuffle').addEventListener('click', () => { S.seed = (Math.random() * 1e9) | 0; save(); rebuild(); });
 $('sample').addEventListener('click', () => { S.pasteText = sampleText(); $('pasteText').value = S.pasteText; save(); rebuild(); });
-$('soundTest').addEventListener('click', () => { audioCtx().resume(); demo(S.sound, keyGain()); });
+$('soundTest').addEventListener('click', () => { unlockAudio(); demo(S.sound, keyGain()); });
 $('playBtn').addEventListener('click', () => (playing ? stopPreview() : startPreview()));
 $('scrub').addEventListener('input', (e) => { if (playing) stopPreview(); scrubT = +e.target.value; renderStatic(); });
 $('exportBtn').addEventListener('click', exportVideo);
 $('cancelBtn').addEventListener('click', () => { if (exporting) exporting.cancel = true; });
+
+// ---------- Reels guide and full-screen preview ----------
+function applyGuide() {
+  const wrap = document.querySelector('.canvas-wrap');
+  wrap.classList.toggle('reels', !!S.reelsGuide);
+  $('guideBtn').classList.toggle('on', !!S.reelsGuide);
+  const name = S.account || 'cihan.log';
+  $('guideUser').textContent = name;
+  // place "Takip et" right after the username
+  try {
+    const w = $('guideUser').getComputedTextLength();
+    if (w) { $('guideFollow').setAttribute('x', 138 + w + 26); $('guideFollowTxt').setAttribute('x', 138 + w + 26 + 25); }
+  } catch (_) {}
+}
+$('guideBtn').addEventListener('click', () => { S.reelsGuide = !S.reelsGuide; save(); applyGuide(); });
+
+let fsOpen = false;
+function openFs() {
+  if (fsOpen) return;
+  fsOpen = true;
+  const inner = $('fsInner');
+  inner.append(document.querySelector('.canvas-wrap'), document.querySelector('.transport'));
+  $('fsOverlay').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('fsBtn').textContent = '✕';
+  $('fsBtn').title = 'Tam ekrandan çık';
+  const el = $('fsOverlay');
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req && window.matchMedia('(pointer: fine)').matches) { try { const p = req.call(el); if (p && p.catch) p.catch(() => {}); } catch (_) {} }
+  applyGuide();
+}
+function closeFs() {
+  if (!fsOpen) return;
+  fsOpen = false;
+  const stage = document.querySelector('.stage');
+  stage.append(document.querySelector('.canvas-wrap'), document.querySelector('.transport'));
+  $('fsOverlay').hidden = true;
+  document.body.style.overflow = '';
+  $('fsBtn').textContent = '⤢';
+  $('fsBtn').title = 'Tam ekran';
+  const d = document;
+  if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (_) {} }
+}
+$('fsBtn').addEventListener('click', () => (fsOpen ? closeFs() : openFs()));
+document.addEventListener('keydown', (e) => {
+  if (!fsOpen) return;
+  if (e.key === 'Escape') closeFs();
+  if (e.key === ' ') { e.preventDefault(); playing ? stopPreview() : startPreview(); }
+});
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fsOpen) closeFs(); });
 
 // ---------- start ----------
 async function init() {

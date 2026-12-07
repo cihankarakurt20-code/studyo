@@ -26,11 +26,40 @@
     <div class="canvas-wrap">
       <canvas id="cv" width="1080" height="1920"></canvas>
       <div class="video-hint" id="videoHint"><b>Video alanı</b><span>Kendi videonuzu buraya Edits'te ekleyeceksiniz</span></div>
+      <svg id="reelsGuide" class="reels-guide" viewBox="0 0 1080 1920" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="rgTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+          <linearGradient id="rgBot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+          <filter id="rgShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1" stdDeviation="3" flood-color="#000" flood-opacity=".55"/></filter>
+        </defs>
+        <rect x="0" y="0" width="1080" height="250" fill="url(#rgTop)"/>
+        <rect x="0" y="1380" width="1080" height="540" fill="url(#rgBot)"/>
+        <rect class="safe" x="65" y="269" width="950" height="979" rx="6"/>
+        <text class="safe-lbl" x="84" y="306">En sıkı güvenli alan (Meta)</text>
+        <g class="ui" filter="url(#rgShadow)">
+          <text x="54" y="150" class="t-title">Reels</text>
+          <path d="M228 120 l12 12 l12 -12" class="st"/>
+          <g transform="translate(990 128)"><rect x="-30" y="-22" width="60" height="44" rx="10" class="st"/><circle r="11" class="st"/><path d="M-10 -22 l6 -8 h8 l6 8" class="st"/></g>
+          <g transform="translate(1000 1190)"><path d="M0 -14 C-10 -36 -44 -28 -40 -2 C-36 16 -12 28 0 40 C12 28 36 16 40 -2 C44 -28 10 -36 0 -14 Z" class="st"/><text y="88" class="t-count">1.204</text></g>
+          <g transform="translate(1000 1340)"><path d="M0 -36 a36 34 0 1 0 22 62 l18 8 l-6 -18 a36 34 0 0 0 -34 -52 Z" class="st"/><text y="84" class="t-count">48</text></g>
+          <g transform="translate(1000 1480)"><path d="M-38 -32 L40 -32 L-4 40 L-12 -2 Z M-12 -2 L40 -32" class="st"/><text y="86" class="t-count">12</text></g>
+          <g transform="translate(1000 1600)"><circle cx="-16" r="5" class="fl"/><circle r="5" class="fl"/><circle cx="16" r="5" class="fl"/></g>
+          <rect x="964" y="1700" width="72" height="72" rx="14" class="st"/>
+          <circle cx="88" cy="1632" r="34" class="avatar"/>
+          <text id="guideUser" x="138" y="1645" class="t-user">cihan.log</text>
+          <rect id="guideFollow" x="340" y="1606" width="150" height="56" rx="14" class="st thin"/>
+          <text id="guideFollowTxt" x="365" y="1644" class="t-small">Takip et</text>
+          <text x="54" y="1730" class="t-cap">Bugün fark ettim ki… <tspan class="t-more">devamı</tspan></text>
+          <text x="54" y="1802" class="t-small">♫ cihan.log · Orijinal ses</text>
+        </g>
+      </svg>
     </div>
     <div class="transport">
       <button id="playBtn" class="round" aria-label="Önizle">▶</button>
       <input id="scrub" type="range" min="0" max="45" step="0.01" value="0" aria-label="Zaman">
       <span id="timeLbl" class="time">0,0 / 45 sn</span>
+      <button id="guideBtn" class="pill-btn" title="Reels arayüzünü göster">Reels</button>
+      <button id="fsBtn" class="icon-btn" title="Tam ekran" aria-label="Tam ekran">⤢</button>
     </div>
   </section>
 
@@ -79,6 +108,7 @@
         <label class="check"><input id="showTabs" type="checkbox"> Sekmeler</label>
         <label class="check"><input id="showToolbar" type="checkbox"> Araç çubuğu</label>
         <label class="check"><input id="corners" type="checkbox"> Kenar çizgileri</label></span></div>
+      <label class="check wide"><input id="safeBottom" type="checkbox"> Yazı Reels'in alt yazı alanına girmesin <em>yazılan satır alttaki kullanıcı adı ve açıklamanın üstünde kalır</em></label>
       <label class="field"><span>Hesap adı</span><input id="account" autocomplete="off"></label>
       <label class="field"><span>Belge adı</span><input id="docTitle" autocomplete="off"></label>
       <label class="field"><span>Diğer sekmeler <em>her satıra bir tane</em></span>
@@ -147,6 +177,8 @@
     <textarea id="recArea" spellcheck="false" autocorrect="off" autocapitalize="sentences" autocomplete="off" placeholder="Yazmaya başlayın…"></textarea>
   </div>
 </div>
+
+<div id="fsOverlay" class="fs-overlay" hidden><div class="fs-inner" id="fsInner"></div></div>
 
 <script type="module" src="js/app.js"></script>
 </body>

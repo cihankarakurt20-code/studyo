@@ -11,6 +11,7 @@ export const TEXT_LEFT = 108;
 export const TEXT_W = 820;
 export const PAD_TOP = 34;
 export const PAD_BOTTOM = 70;
+export const SAFE_BOTTOM = 430;   // keeps the typing line above the Reels caption, username and audio line
 
 export const CORNER = 38;        // length of the corner marks
 

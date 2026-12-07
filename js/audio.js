@@ -25,6 +25,37 @@ function decode(c, buf) {
   });
 }
 
+// iPhone: Web Audio follows the ring/silent switch unless the page says it plays media.
+let silentEl = null;
+function silentWavUrl() {
+  const n = 4000, sr = 8000;                       // 0.5 s of silence
+  const b = new ArrayBuffer(44 + n);
+  const v = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  w(36, 'data'); v.setUint32(40, n, true);
+  new Uint8Array(b, 44).fill(128);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+// Call synchronously inside a tap (play, Dinle, export).
+export function unlockAudio() {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+  } catch (_) {}
+  const c = audioCtx();
+  try { c.resume(); } catch (_) {}
+  if (!navigator.audioSession && !silentEl) {
+    // older iOS: a playing (silent) media element moves the page to the media category
+    silentEl = new Audio(silentWavUrl());
+    silentEl.loop = true;
+    silentEl.setAttribute('playsinline', '');
+    const p = silentEl.play();
+    if (p && p.catch) p.catch(() => {});
+  }
+}
+
 const cache = {};
 
 export async function loadPack(name) {
@@ -117,6 +148,7 @@ export function stopAll(list) {
 }
 
 export async function demo(name, volume) {
+  unlockAudio();
   const pack = await loadPack(name);
   if (!pack) return;
   const c = audioCtx();

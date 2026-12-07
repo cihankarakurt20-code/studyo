@@ -59,6 +59,12 @@ Metinden bir cümleyi bu alana yapıştırın. Yazı bitince o cümle sarıyla v
 - **Video süresi:** Varsayılan 45 sn.
 - **Yazı bittikten sonra:** Yazı bittikten sonra imlecin kaç saniye yanıp söneceği (varsayılan 4 sn). Bu sürede sarı cümle belirir.
 
+### Önizleme
+- **▶** ile videoyu sesli önizleyin. Klavye sesi iPhone sessiz moddayken de duyulur.
+- **⤢** önizlemeyi tam ekran açar (Mac'te gerçek tam ekran). **✕** ya da Esc ile çıkılır.
+- **Reels** düğmesi önizlemenin üstüne Instagram'ın arayüzünü bindirir: üstteki "Reels" yazısı, sağdaki beğeni/yorum/paylaş düğmeleri, alttaki kullanıcı adı, açıklama ve ses satırı. Kesikli sarı çerçeve Meta'nın en sıkı güvenli alan önerisidir (reklamlar için): üstten %14, alttan %35, yanlardan %6.
+- **Yazı Reels'in alt yazı alanına girmesin** (Görünüm ve ses, varsayılan açık): Yazılan satır alttaki kullanıcı adı ve açıklamanın üstünde kalır; sayfa yazdıkça yukarı kayar.
+
 ### Kayıt numarası
 Sağ üstteki **#0001** her videonun numarasıdır ve sekmede görünür. Video oluşunca kendiliğinden bir artar (#0002, #0003…). Kutucuktan bu davranışı kapatabilir, numarayı elle de değiştirebilirsiniz.
 

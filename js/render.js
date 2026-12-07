@@ -1,5 +1,5 @@
 // Draws one frame: top video, tab strip, document page with text, caret and highlight.
-import { W, H, TOP, TABS_H, TOOL_H, TEXT_LEFT, TEXT_W, PAD_TOP, PAD_BOTTOM, CORNER, fontSpec, pxForPt, Layouter } from './layout.js';
+import { W, H, TOP, TABS_H, TOOL_H, TEXT_LEFT, TEXT_W, PAD_TOP, PAD_BOTTOM, SAFE_BOTTOM, CORNER, fontSpec, pxForPt, Layouter } from './layout.js';
 import { drawToolbar } from './toolbar.js';
 
 const PAGE_BG = '#FDFAFE';
@@ -38,13 +38,14 @@ export class Renderer {
     const { family, weight } = fontSpec(o.font);
     const font = `${weight} ${px}px "${family}", serif`;
     const padTop = PAD_TOP + (o.corners ? CORNER + 8 : 0);
+    const padBottom = o.safeBottom ? SAFE_BOTTOM : PAD_BOTTOM;
     this.lay.setFont(font);
     const text = st.text;
     const lines = this.lay.layout(text, TEXT_W);
     const li = this.lay.lineOf(lines, st.caret);
 
     // keep the caret line in view, like the editor scrolling while typing
-    const visible = H - PAGE_TOP - padTop - PAD_BOTTOM;
+    const visible = H - PAGE_TOP - padTop - padBottom;
     const caretBottom = (li + 1) * lh;
     const target = Math.max(0, caretBottom + lh - visible);
     if (this.lastT === null || t < this.lastT || t - this.lastT > 0.3) this.scroll = target;
@@ -92,7 +93,7 @@ export class Renderer {
     c.textBaseline = 'alphabetic';
     c.font = font;
     const first = Math.max(0, Math.floor(this.scroll / lh) - 1);
-    const last = Math.min(lines.length - 1, Math.ceil((this.scroll + visible + PAD_BOTTOM + padTop) / lh) + 1);
+    const last = Math.min(lines.length - 1, Math.ceil((this.scroll + visible + padBottom + padTop) / lh) + 1);
     for (let i = first; i <= last; i++) {
       const ln = lines[i];
       if (ln.end > ln.start) c.fillText(text.slice(ln.start, ln.end), TEXT_LEFT, base(i));
