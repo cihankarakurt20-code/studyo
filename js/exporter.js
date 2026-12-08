@@ -3,6 +3,7 @@
 //  2. MediaRecorder: records the canvas in real time. Used when the encoders are missing.
 import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.mjs';
 import { audioCtx, renderKeys, scheduleKeys, masterBus, stopAll } from './audio.js';
+import { aacDescription, stripAdts } from './aac.js';
 
 const FPS = 30;
 const W = 1080, H = 1920;
@@ -21,7 +22,7 @@ function vcfg(c) {
   return { codec: c.codec, width: W, height: H, bitrate: 10_000_000, framerate: FPS, ...(c.mux === 'avc' ? { avc: { format: 'avc' } } : {}) };
 }
 function acfg(c) {
-  return { codec: c.codec, sampleRate: SR, numberOfChannels: 2, bitrate: 192_000 };
+  return { codec: c.codec, sampleRate: SR, numberOfChannels: 2, bitrate: 192_000, ...(c.mux === 'aac' ? { aac: { format: 'aac' } } : {}) };
 }
 
 async function firstSupported(list, Enc, cfg) {
@@ -78,8 +79,22 @@ export async function exportWithEncoders(plan, { canvas, draw, total, pack, even
   // ---- audio ----
   onProgress(0.92);
   const buf = await renderKeys(pack, events, { duration: total, volume, sampleRate: SR });
+  let audioBytes = 0, tsShift = null;
   const aenc = new AudioEncoder({
-    output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+    output: (chunk, meta) => {
+      if (plan.a.mux !== 'aac') { muxer.addAudioChunk(chunk, meta); audioBytes += chunk.byteLength; return; }
+      // Safari's AAC encoder describes the stream in a form MP4 players can't read (see aac.js).
+      let data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      data = stripAdts(data);
+      if (meta && meta.decoderConfig) {
+        meta = { decoderConfig: { ...meta.decoderConfig, codec: plan.a.codec, sampleRate: SR, numberOfChannels: 2,
+          description: aacDescription(meta.decoderConfig.description, SR, 2) } };
+      }
+      if (tsShift === null) tsShift = Math.max(0, -chunk.timestamp);   // some encoders start before 0 (priming)
+      muxer.addAudioChunkRaw(data, chunk.type, chunk.timestamp + tsShift, chunk.duration ?? Math.round((1024 * 1e6) / SR), meta);
+      audioBytes += data.byteLength;
+    },
     error: (e) => { failure = e; },
   });
   aenc.configure(acfg(plan.a));
@@ -98,6 +113,7 @@ export async function exportWithEncoders(plan, { canvas, draw, total, pack, even
   await aenc.flush();
   aenc.close();
   if (failure) throw failure;
+  if (!audioBytes) throw new Error('Ses kodlanamadı.');
 
   muxer.finalize();
   onProgress(1);
